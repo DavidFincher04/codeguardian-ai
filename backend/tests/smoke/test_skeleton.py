@@ -546,10 +546,9 @@ def test_graph_fixture_covers_all_kinds_edges_and_attention() -> None:
     assert graph.schema_version == "cag-json-1"
     assert CAG_SCHEMA_VERSION == "cag-json-1"
     assert graph.mode == scan.summary.graph_mode == GraphMode.full
-    # Fixtures use the target builder version (1.0.0); the W0 CAG stub reports
-    # the placeholder 0.0.0 until W5 replaces it (docs/contracts/analyzers-and-ml.md).
+    # W5 replaced the W0 CAG stub (0.0.0) with the real builder at 1.0.0.
     assert graph.builder_version == model_card.graph.builder_version == "1.0.0"
-    assert CAG_BUILDER_VERSION == "0.0.0"
+    assert CAG_BUILDER_VERSION == "1.0.0"
     assert graph.warnings == []
 
     nodes = graph.nodes
