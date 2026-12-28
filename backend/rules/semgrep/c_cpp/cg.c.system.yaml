@@ -1,0 +1,20 @@
+rules:
+  - id: cg.c.system
+    languages: [c, cpp]
+    severity: ERROR
+    message: >-
+      system() runs a command through a shell. If the command string contains
+      attacker-controlled data, shell metacharacters can execute extra commands.
+    metadata:
+      category: security
+      cwe: "CWE-78"
+      confidence: medium
+      title: "Shell command execution with system()"
+      references:
+        - "https://cwe.mitre.org/data/definitions/78.html"
+        - "https://man7.org/linux/man-pages/man3/system.3.html"
+    patterns:
+      - pattern: system($CMD);
+      - metavariable-regex:
+          metavariable: $CMD
+          regex: '^[A-Za-z_]'

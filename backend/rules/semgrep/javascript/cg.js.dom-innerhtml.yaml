@@ -1,0 +1,22 @@
+rules:
+  - id: cg.js.dom-innerhtml
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: >-
+      Assigning a non-literal value to innerHTML or outerHTML parses it as HTML
+      and can introduce cross-site scripting.
+    metadata:
+      category: security
+      cwe: "CWE-79"
+      confidence: medium
+      title: "Untrusted HTML assigned via innerHTML or outerHTML"
+      references:
+        - "https://cwe.mitre.org/data/definitions/79.html"
+        - "https://developer.mozilla.org/en-US/docs/Web/API/Element/innerHTML"
+    patterns:
+      - pattern-either:
+          - pattern: $EL.innerHTML = $VAL
+          - pattern: $EL.outerHTML = $VAL
+      - metavariable-regex:
+          metavariable: $VAL
+          regex: '^[^"'']'

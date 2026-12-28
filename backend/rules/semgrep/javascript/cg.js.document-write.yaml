@@ -1,0 +1,22 @@
+rules:
+  - id: cg.js.document-write
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: >-
+      document.write() with a non-literal value writes attacker-influenced markup
+      directly into the page and can enable cross-site scripting.
+    metadata:
+      category: security
+      cwe: "CWE-79"
+      confidence: medium
+      title: "Untrusted HTML written via document.write"
+      references:
+        - "https://cwe.mitre.org/data/definitions/79.html"
+        - "https://developer.mozilla.org/en-US/docs/Web/API/Document/write"
+    patterns:
+      - pattern-either:
+          - pattern: document.write($VAL)
+          - pattern: document.writeln($VAL)
+      - metavariable-regex:
+          metavariable: $VAL
+          regex: '^[^"'']'

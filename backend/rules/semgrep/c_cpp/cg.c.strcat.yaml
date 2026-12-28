@@ -1,0 +1,17 @@
+rules:
+  - id: cg.c.strcat
+    languages: [c, cpp]
+    severity: ERROR
+    message: >-
+      strcat() appends without checking the remaining space in the destination,
+      which can overflow the buffer. Use a bounded append or track the capacity.
+    metadata:
+      category: security
+      cwe: "CWE-120"
+      confidence: high
+      title: "Unbounded string concatenation with strcat()"
+      references:
+        - "https://cwe.mitre.org/data/definitions/120.html"
+        - "https://cwe.mitre.org/data/definitions/787.html"
+    patterns:
+      - pattern: strcat($DST, $SRC);

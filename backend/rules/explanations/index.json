@@ -1,0 +1,600 @@
+{
+  "version": 1,
+  "rules": {
+    "B101": {
+      "title": "Assert statement used outside of tests",
+      "cwe": "CWE-703",
+      "explanation": "Python disables assert statements when it runs with optimization enabled. An assertion used for validation or security checks can silently disappear in production.",
+      "remediation": "Validate inputs with explicit if checks that raise an exception, and reserve assert for tests and developer invariants.",
+      "references": ["https://cwe.mitre.org/data/definitions/703.html", "https://docs.python.org/3/reference/simple_stmts.html#the-assert-statement"]
+    },
+    "B102": {
+      "title": "Use of exec()",
+      "cwe": "CWE-78",
+      "explanation": "exec() compiles and runs arbitrary Python code. If any part of the code comes from an untrusted source, an attacker can execute arbitrary statements.",
+      "remediation": "Remove exec() and replace dynamic code with explicit functions, dispatch tables or safe data parsing such as ast.literal_eval for literals.",
+      "references": ["https://cwe.mitre.org/data/definitions/78.html", "https://docs.python.org/3/library/functions.html#exec"]
+    },
+    "B103": {
+      "title": "File permissions allow group or others to write",
+      "cwe": "CWE-732",
+      "explanation": "Setting overly permissive file or directory modes lets other local accounts modify or read files they should not access.",
+      "remediation": "Use the least permissive mode that the application needs, such as 0o700 for private directories and 0o600 for sensitive files.",
+      "references": ["https://cwe.mitre.org/data/definitions/732.html", "https://docs.python.org/3/library/os.html#os.chmod"]
+    },
+    "B104": {
+      "title": "Binding to all network interfaces",
+      "cwe": "CWE-605",
+      "explanation": "Binding a service to 0.0.0.0 or an empty host listens on every interface, which can expose the service beyond the intended local scope.",
+      "remediation": "Bind to a specific trusted interface or address and place a network policy or firewall in front of the service.",
+      "references": ["https://cwe.mitre.org/data/definitions/605.html"]
+    },
+    "B105": {
+      "title": "Hardcoded password string",
+      "cwe": "CWE-259",
+      "explanation": "A password-like variable is assigned a literal string. Credentials stored in source can leak through repositories, logs and build artifacts.",
+      "remediation": "Load secrets from a secrets manager or environment variable at runtime and rotate any credential that was committed.",
+      "references": ["https://cwe.mitre.org/data/definitions/259.html", "https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html"]
+    },
+    "B106": {
+      "title": "Hardcoded password passed as a function argument",
+      "cwe": "CWE-259",
+      "explanation": "A literal password is passed to a function call, which embeds a credential in source code where it can be read by anyone with repository access.",
+      "remediation": "Pass the password from a secret store or environment variable and rotate the exposed credential.",
+      "references": ["https://cwe.mitre.org/data/definitions/259.html", "https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html"]
+    },
+    "B107": {
+      "title": "Hardcoded password used as a default argument",
+      "cwe": "CWE-259",
+      "explanation": "A function signature contains a literal password default. The value is stored in source and reused for every caller that omits the argument.",
+      "remediation": "Remove the literal default and require callers to supply credentials from a secure configuration source.",
+      "references": ["https://cwe.mitre.org/data/definitions/259.html", "https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html"]
+    },
+    "B108": {
+      "title": "Probable insecure usage of temporary file or directory",
+      "cwe": "CWE-377",
+      "explanation": "Predictable paths under shared temporary directories can be raced or pre-created by another local process.",
+      "remediation": "Create temporary files and directories with tempfile.mkstemp or tempfile.TemporaryDirectory, which generate unpredictable names.",
+      "references": ["https://cwe.mitre.org/data/definitions/377.html", "https://docs.python.org/3/library/tempfile.html"]
+    },
+    "B110": {
+      "title": "Try block with except pass",
+      "cwe": "CWE-703",
+      "explanation": "Catching every exception and doing nothing hides failures, including security-relevant errors, and lets execution continue in an unexpected state.",
+      "remediation": "Catch only the specific exceptions expected at the call site, handle them explicitly and log or re-raise anything unexpected.",
+      "references": ["https://cwe.mitre.org/data/definitions/703.html", "https://docs.python.org/3/tutorial/errors.html"]
+    },
+    "B112": {
+      "title": "Try block with except continue",
+      "cwe": "CWE-703",
+      "explanation": "An except block that only continues silently skips failed iterations and can mask errors in a loop.",
+      "remediation": "Catch specific exceptions, record or handle the failure and re-raise errors that the loop cannot safely recover from.",
+      "references": ["https://cwe.mitre.org/data/definitions/703.html"]
+    },
+    "B201": {
+      "title": "Flask debug mode enabled",
+      "cwe": "CWE-94",
+      "explanation": "Running Flask with debug enabled exposes the interactive debugger and can allow code execution if the service is reachable by untrusted users.",
+      "remediation": "Disable debug mode in deployed configuration and rely on server logs for diagnostics.",
+      "references": ["https://cwe.mitre.org/data/definitions/94.html", "https://flask.palletsprojects.com/en/stable/debugging/"]
+    },
+    "B301": {
+      "title": "Deserialization with pickle",
+      "cwe": "CWE-502",
+      "explanation": "pickle.loads and pickle.load reconstruct arbitrary Python objects. A crafted payload can execute code while it is being unpickled.",
+      "remediation": "Use a data-only format such as JSON for untrusted data, or sign and verify payloads before unpickling.",
+      "references": ["https://cwe.mitre.org/data/definitions/502.html", "https://docs.python.org/3/library/pickle.html"]
+    },
+    "B302": {
+      "title": "Deserialization with marshal",
+      "cwe": "CWE-502",
+      "explanation": "marshal is not a secure serialization format and can crash or execute code when fed crafted input.",
+      "remediation": "Do not use marshal on untrusted data. Prefer JSON or another data-only format with schema validation.",
+      "references": ["https://cwe.mitre.org/data/definitions/502.html", "https://docs.python.org/3/library/marshal.html"]
+    },
+    "B303": {
+      "title": "Use of MD5 or SHA-1 hash",
+      "cwe": "CWE-327",
+      "explanation": "MD5 and SHA-1 are broken for collision resistance and are unsuitable for signatures, integrity checks or password storage.",
+      "remediation": "Use SHA-256 or stronger for integrity checks, and use a dedicated memory-hard password hash such as Argon2 or bcrypt for passwords.",
+      "references": ["https://cwe.mitre.org/data/definitions/327.html", "https://docs.python.org/3/library/hashlib.html"]
+    },
+    "B304": {
+      "title": "Use of insecure cipher",
+      "cwe": "CWE-327",
+      "explanation": "Legacy ciphers such as DES, RC2, RC4 and Blowfish are weak or broken and do not provide adequate confidentiality.",
+      "remediation": "Use authenticated encryption such as AES-GCM through a maintained cryptography library.",
+      "references": ["https://cwe.mitre.org/data/definitions/327.html"]
+    },
+    "B305": {
+      "title": "Use of insecure cipher mode",
+      "cwe": "CWE-327",
+      "explanation": "Modes such as ECB leak plaintext patterns and modes without authentication allow ciphertext tampering.",
+      "remediation": "Use an authenticated mode such as AES-GCM or ChaCha20-Poly1305 with a unique nonce per message.",
+      "references": ["https://cwe.mitre.org/data/definitions/327.html"]
+    },
+    "B306": {
+      "title": "Use of insecure mktemp",
+      "cwe": "CWE-377",
+      "explanation": "The legacy mktemp function creates a predictable temporary filename and is vulnerable to symlink and race attacks.",
+      "remediation": "Use tempfile.mkstemp or tempfile.NamedTemporaryFile to create temporary files safely.",
+      "references": ["https://cwe.mitre.org/data/definitions/377.html", "https://docs.python.org/3/library/tempfile.html"]
+    },
+    "B307": {
+      "title": "Use of eval()",
+      "cwe": "CWE-78",
+      "explanation": "eval() interprets a string as arbitrary Python expressions. Untrusted input passed to eval can execute code in the application process.",
+      "remediation": "Avoid eval on dynamic input. Use ast.literal_eval for literal data or explicit parsing and dispatch logic.",
+      "references": ["https://cwe.mitre.org/data/definitions/78.html", "https://docs.python.org/3/library/functions.html#eval"]
+    },
+    "B308": {
+      "title": "Use of mark_safe",
+      "cwe": "CWE-79",
+      "explanation": "django.utils.safestring.mark_safe marks a string as trusted HTML and bypasses Django auto-escaping, which can enable cross-site scripting.",
+      "remediation": "Let Django escape values and use templates or format_html for trusted markup with untrusted values.",
+      "references": ["https://cwe.mitre.org/data/definitions/79.html", "https://docs.djangoproject.com/en/stable/ref/utils/"]
+    },
+    "B310": {
+      "title": "URL open with unvalidated scheme",
+      "cwe": "CWE-22",
+      "explanation": "urllib supports file and other schemes beyond HTTP. A URL controlled by a user could read local files or reach unintended handlers.",
+      "remediation": "Allowlist the expected schemes and hosts before calling urlopen, and reject user-supplied file or ftp URLs.",
+      "references": ["https://cwe.mitre.org/data/definitions/22.html", "https://docs.python.org/3/library/urllib.request.html"]
+    },
+    "B311": {
+      "title": "Pseudorandom generator used for security",
+      "cwe": "CWE-330",
+      "explanation": "The random module is not cryptographically secure and its output can be predicted from observed values.",
+      "remediation": "Use the secrets module for tokens, passwords and other security-sensitive random values, or os.urandom.",
+      "references": ["https://cwe.mitre.org/data/definitions/330.html", "https://docs.python.org/3/library/secrets.html"]
+    },
+    "B312": {
+      "title": "Use of telnetlib",
+      "cwe": "CWE-319",
+      "explanation": "Telnet transmits credentials and session data in cleartext and is deprecated in the standard library.",
+      "remediation": "Use SSH through a maintained library such as paramiko or asyncssh with host key verification enabled.",
+      "references": ["https://cwe.mitre.org/data/definitions/319.html"]
+    },
+    "B313": {
+      "title": "XML parsing with xml.etree.cElementTree",
+      "cwe": "CWE-611",
+      "explanation": "Standard-library XML parsers can resolve external entities or expand untrusted documents, leading to disclosure or denial of service.",
+      "remediation": "Use defusedxml for parsing untrusted XML or explicitly disable entity resolution and DTD processing.",
+      "references": ["https://cwe.mitre.org/data/definitions/611.html", "https://pypi.org/project/defusedxml/"]
+    },
+    "B314": {
+      "title": "XML parsing with xml.etree.ElementTree",
+      "cwe": "CWE-611",
+      "explanation": "xml.etree.ElementTree is vulnerable to malicious XML input such as entity expansion attacks.",
+      "remediation": "Parse untrusted XML with defusedxml.ElementTree and reject DTDs.",
+      "references": ["https://cwe.mitre.org/data/definitions/611.html", "https://pypi.org/project/defusedxml/"]
+    },
+    "B315": {
+      "title": "XML parsing with xml.sax",
+      "cwe": "CWE-611",
+      "explanation": "The SAX parser in the standard library may process external entities from untrusted XML input.",
+      "remediation": "Use defusedxml.sax or configure the parser to disallow external entities and DTDs.",
+      "references": ["https://cwe.mitre.org/data/definitions/611.html", "https://pypi.org/project/defusedxml/"]
+    },
+    "B316": {
+      "title": "XML parsing with xml.dom",
+      "cwe": "CWE-611",
+      "explanation": "xml.dom parsing of untrusted input can resolve external entities and expose local files or internal services.",
+      "remediation": "Use defusedxml.minidom or pulldom and disallow external entities.",
+      "references": ["https://cwe.mitre.org/data/definitions/611.html", "https://pypi.org/project/defusedxml/"]
+    },
+    "B317": {
+      "title": "XML parsing with xml.dom.pulldom",
+      "cwe": "CWE-611",
+      "explanation": "xml.dom.pulldom can process external entities from untrusted XML documents.",
+      "remediation": "Use defusedxml.pulldom and reject DTD declarations from untrusted input.",
+      "references": ["https://cwe.mitre.org/data/definitions/611.html", "https://pypi.org/project/defusedxml/"]
+    },
+    "B318": {
+      "title": "XML parsing with xml.dom.minidom",
+      "cwe": "CWE-611",
+      "explanation": "xml.dom.minidom does not protect against malicious XML constructs such as external entity expansion.",
+      "remediation": "Use defusedxml.minidom for untrusted documents.",
+      "references": ["https://cwe.mitre.org/data/definitions/611.html", "https://pypi.org/project/defusedxml/"]
+    },
+    "B319": {
+      "title": "XML parsing with xml.etree",
+      "cwe": "CWE-611",
+      "explanation": "Parsing untrusted XML with xml.etree can trigger entity expansion or external entity resolution.",
+      "remediation": "Use defusedxml.ElementTree and disallow DTD processing.",
+      "references": ["https://cwe.mitre.org/data/definitions/611.html", "https://pypi.org/project/defusedxml/"]
+    },
+    "B320": {
+      "title": "XML parsing with xml.sax",
+      "cwe": "CWE-611",
+      "explanation": "SAX parsing of untrusted XML with the standard library can resolve external entities.",
+      "remediation": "Use defusedxml.sax or a parser configuration that disables external entities and DTDs.",
+      "references": ["https://cwe.mitre.org/data/definitions/611.html", "https://pypi.org/project/defusedxml/"]
+    },
+    "B321": {
+      "title": "Use of ftplib",
+      "cwe": "CWE-319",
+      "explanation": "FTP sends credentials and data in cleartext over the network.",
+      "remediation": "Use FTPS with certificate verification or SFTP over SSH instead of plain FTP.",
+      "references": ["https://cwe.mitre.org/data/definitions/319.html", "https://docs.python.org/3/library/ftplib.html"]
+    },
+    "B323": {
+      "title": "Unverified HTTPS context",
+      "cwe": "CWE-295",
+      "explanation": "An SSL context created with an unverified context disables certificate validation, allowing man-in-the-middle attacks.",
+      "remediation": "Use ssl.create_default_context and keep certificate verification enabled.",
+      "references": ["https://cwe.mitre.org/data/definitions/295.html", "https://docs.python.org/3/library/ssl.html"]
+    },
+    "B324": {
+      "title": "Weak hash algorithm in hashlib",
+      "cwe": "CWE-327",
+      "explanation": "MD5 or SHA-1 is requested from hashlib. These algorithms are vulnerable to collision attacks and are not safe for security purposes.",
+      "remediation": "Use SHA-256 or stronger for integrity, and a memory-hard password hash such as Argon2 or bcrypt for passwords.",
+      "references": ["https://cwe.mitre.org/data/definitions/327.html", "https://docs.python.org/3/library/hashlib.html"]
+    },
+    "B401": {
+      "title": "Import of telnetlib",
+      "cwe": "CWE-319",
+      "explanation": "telnetlib communicates in cleartext and is deprecated. Credentials and commands can be intercepted on the network.",
+      "remediation": "Use an SSH client library with host key verification instead of telnet.",
+      "references": ["https://cwe.mitre.org/data/definitions/319.html"]
+    },
+    "B402": {
+      "title": "Import of ftplib",
+      "cwe": "CWE-319",
+      "explanation": "ftplib uses cleartext FTP by default, exposing credentials and transferred data.",
+      "remediation": "Use FTPS with TLS verification or SFTP over SSH.",
+      "references": ["https://cwe.mitre.org/data/definitions/319.html"]
+    },
+    "B403": {
+      "title": "Import of pickle module",
+      "cwe": "CWE-502",
+      "explanation": "The pickle module can execute arbitrary code during deserialization. Importing it is a sign that untrusted data may be unpickled.",
+      "remediation": "Use JSON or another data-only format for untrusted data, or cryptographically verify pickle payloads from trusted sources.",
+      "references": ["https://cwe.mitre.org/data/definitions/502.html", "https://docs.python.org/3/library/pickle.html"]
+    },
+    "B404": {
+      "title": "Import of subprocess module",
+      "cwe": "CWE-78",
+      "explanation": "The subprocess module can start external commands. Unsafe use with untrusted input or a shell can allow command injection.",
+      "remediation": "Pass a fixed argument list with shell disabled, validate inputs and avoid passing untrusted data to process creation.",
+      "references": ["https://cwe.mitre.org/data/definitions/78.html", "https://docs.python.org/3/library/subprocess.html"]
+    },
+    "B405": {
+      "title": "Import of xml.etree",
+      "cwe": "CWE-611",
+      "explanation": "Standard-library XML parsers can be tricked by malicious XML into resolving external entities or expanding entities.",
+      "remediation": "Use defusedxml for untrusted XML.",
+      "references": ["https://cwe.mitre.org/data/definitions/611.html", "https://pypi.org/project/defusedxml/"]
+    },
+    "B406": {
+      "title": "Import of xml.sax",
+      "cwe": "CWE-611",
+      "explanation": "xml.sax does not protect against external entities or entity expansion when parsing untrusted XML.",
+      "remediation": "Use defusedxml.sax.",
+      "references": ["https://cwe.mitre.org/data/definitions/611.html", "https://pypi.org/project/defusedxml/"]
+    },
+    "B407": {
+      "title": "Import of xml.expat",
+      "cwe": "CWE-611",
+      "explanation": "Expat-based XML parsing can resolve external entities unless explicitly disabled.",
+      "remediation": "Use defusedxml or configure the parser to reject external entities and DTDs.",
+      "references": ["https://cwe.mitre.org/data/definitions/611.html", "https://pypi.org/project/defusedxml/"]
+    },
+    "B408": {
+      "title": "Import of xml.minidom",
+      "cwe": "CWE-611",
+      "explanation": "xml.dom.minidom is vulnerable to malicious XML input such as external entity resolution.",
+      "remediation": "Use defusedxml.minidom.",
+      "references": ["https://cwe.mitre.org/data/definitions/611.html", "https://pypi.org/project/defusedxml/"]
+    },
+    "B409": {
+      "title": "Import of xml.pulldom",
+      "cwe": "CWE-611",
+      "explanation": "xml.dom.pulldom can resolve external entities when parsing untrusted XML.",
+      "remediation": "Use defusedxml.pulldom.",
+      "references": ["https://cwe.mitre.org/data/definitions/611.html", "https://pypi.org/project/defusedxml/"]
+    },
+    "B410": {
+      "title": "Import of lxml",
+      "cwe": "CWE-611",
+      "explanation": "lxml parsers can resolve external entities or expand entities unless configured with safe options.",
+      "remediation": "Use lxml with resolve_entities=False, no_network=True and a parser that disallows DTDs, or use defusedxml.lxml.",
+      "references": ["https://cwe.mitre.org/data/definitions/611.html", "https://lxml.de/parsing.html"]
+    },
+    "B411": {
+      "title": "Import of xmlrpclib",
+      "cwe": "CWE-502",
+      "explanation": "The XML-RPC client and server historically parse untrusted XML, which can expose deserialization risks.",
+      "remediation": "Use a maintained protocol such as JSON over HTTPS with authentication and input validation.",
+      "references": ["https://cwe.mitre.org/data/definitions/502.html"]
+    },
+    "B412": {
+      "title": "Import of httpoxy-vulnerable module",
+      "cwe": "CWE-441",
+      "explanation": "The HTTP_PROXY environment variable can be controlled through request headers in CGI environments and redirect outbound traffic.",
+      "remediation": "Strip the Proxy header at the gateway and avoid honoring HTTP_PROXY from request-controlled environments.",
+      "references": ["https://cwe.mitre.org/data/definitions/441.html", "https://httpoxy.org/"]
+    },
+    "B413": {
+      "title": "Import of pyCrypto",
+      "cwe": "CWE-327",
+      "explanation": "pyCrypto is unmaintained and contains known cryptographic weaknesses.",
+      "remediation": "Migrate to the maintained pyca/cryptography package.",
+      "references": ["https://cwe.mitre.org/data/definitions/327.html", "https://cryptography.io/"]
+    },
+    "B501": {
+      "title": "Request with certificate validation disabled",
+      "cwe": "CWE-295",
+      "explanation": "Making HTTPS requests with verify=False disables server certificate verification and allows man-in-the-middle attacks.",
+      "remediation": "Remove verify=False and configure a trusted CA bundle or the correct system trust store.",
+      "references": ["https://cwe.mitre.org/data/definitions/295.html", "https://requests.readthedocs.io/en/latest/user/advanced/#ssl-cert-verification"]
+    },
+    "B502": {
+      "title": "SSL/TLS with insecure protocol version",
+      "cwe": "CWE-327",
+      "explanation": "SSLv2, SSLv3, TLS 1.0 and TLS 1.1 are deprecated and have known cryptographic weaknesses.",
+      "remediation": "Require TLS 1.2 or newer through ssl.create_default_context or an explicit minimum_version.",
+      "references": ["https://cwe.mitre.org/data/definitions/327.html", "https://docs.python.org/3/library/ssl.html"]
+    },
+    "B503": {
+      "title": "SSL/TLS with insecure default settings",
+      "cwe": "CWE-327",
+      "explanation": "Custom SSL context defaults may permit weak protocol versions or ciphers.",
+      "remediation": "Use ssl.create_default_context and set minimum_version to TLS 1.2 or higher.",
+      "references": ["https://cwe.mitre.org/data/definitions/327.html"]
+    },
+    "B504": {
+      "title": "SSL/TLS version not specified",
+      "cwe": "CWE-327",
+      "explanation": "An SSL context without an explicit minimum version may allow outdated protocol versions depending on the runtime.",
+      "remediation": "Set context.minimum_version to TLS 1.2 or higher.",
+      "references": ["https://cwe.mitre.org/data/definitions/327.html"]
+    },
+    "B505": {
+      "title": "Weak cryptographic key size",
+      "cwe": "CWE-326",
+      "explanation": "RSA or DSA keys below the recommended size are vulnerable to factorization and brute-force attacks.",
+      "remediation": "Generate RSA keys of at least 2048 bits, preferably 3072 or 4096, or switch to modern elliptic-curve keys.",
+      "references": ["https://cwe.mitre.org/data/definitions/326.html"]
+    },
+    "B506": {
+      "title": "Loading YAML with unsafe loader",
+      "cwe": "CWE-20",
+      "explanation": "yaml.load with the default loader can construct arbitrary Python objects and execute code from a crafted document.",
+      "remediation": "Use yaml.safe_load for untrusted YAML.",
+      "references": ["https://cwe.mitre.org/data/definitions/20.html", "https://pyyaml.org/wiki/PyYAMLDocumentation"]
+    },
+    "B507": {
+      "title": "SSH host key verification disabled",
+      "cwe": "CWE-295",
+      "explanation": "Connecting with AutoAddPolicy accepts any host key and allows man-in-the-middle attacks against the SSH session.",
+      "remediation": "Load known host keys and use RejectPolicy so unknown keys are refused.",
+      "references": ["https://cwe.mitre.org/data/definitions/295.html", "https://www.paramiko.org/"]
+    },
+    "B601": {
+      "title": "Parameterized shell call through paramiko",
+      "cwe": "CWE-78",
+      "explanation": "Passing a command string to paramiko exec_command can allow shell interpretation of untrusted input.",
+      "remediation": "Use a fixed command and validate or reject untrusted arguments before sending them to the remote host.",
+      "references": ["https://cwe.mitre.org/data/definitions/78.html", "https://www.paramiko.org/"]
+    },
+    "B602": {
+      "title": "subprocess call with shell=True",
+      "cwe": "CWE-78",
+      "explanation": "Running subprocess with shell=True passes the command through a shell. Untrusted input can inject shell metacharacters and execute extra commands.",
+      "remediation": "Pass an argument list with shell=False, or use a fixed shell command with no untrusted interpolation.",
+      "references": ["https://cwe.mitre.org/data/definitions/78.html", "https://docs.python.org/3/library/subprocess.html#security-considerations"]
+    },
+    "B603": {
+      "title": "subprocess call without shell",
+      "cwe": "CWE-78",
+      "explanation": "A subprocess call starts an external command. Even without a shell, untrusted arguments or a user-chosen executable can change what runs.",
+      "remediation": "Use a fixed executable path and validate arguments, or replace the subprocess with an in-process library call.",
+      "references": ["https://cwe.mitre.org/data/definitions/78.html", "https://docs.python.org/3/library/subprocess.html#security-considerations"]
+    },
+    "B604": {
+      "title": "Shell invocation through a wrapper function",
+      "cwe": "CWE-78",
+      "explanation": "A call uses a shell-enabled process API with a dynamically constructed command, which can allow command injection.",
+      "remediation": "Disable the shell and pass a fixed argument list with validated values.",
+      "references": ["https://cwe.mitre.org/data/definitions/78.html"]
+    },
+    "B605": {
+      "title": "Starting a process through a shell",
+      "cwe": "CWE-78",
+      "explanation": "os.system and similar APIs execute a string through the system shell, so untrusted input can inject commands.",
+      "remediation": "Use subprocess.run with an argument list and shell=False, or a dedicated library API.",
+      "references": ["https://cwe.mitre.org/data/definitions/78.html", "https://docs.python.org/3/library/os.html#os.system"]
+    },
+    "B606": {
+      "title": "Starting a process without a shell",
+      "cwe": "CWE-78",
+      "explanation": "Starting an external process with os.exec or os.spawn can run unexpected commands if the executable or arguments come from untrusted input.",
+      "remediation": "Use a fixed executable and validated argument list, and drop it if an in-process alternative exists.",
+      "references": ["https://cwe.mitre.org/data/definitions/78.html"]
+    },
+    "B607": {
+      "title": "Starting a process with a partial executable path",
+      "cwe": "CWE-78",
+      "explanation": "Calling a command by bare name resolves through PATH, so a writable directory earlier in PATH can shadow the intended binary.",
+      "remediation": "Use an absolute path to the executable or resolve it once from a trusted directory.",
+      "references": ["https://cwe.mitre.org/data/definitions/78.html"]
+    },
+    "B608": {
+      "title": "Hardcoded SQL expression with string formatting",
+      "cwe": "CWE-89",
+      "explanation": "Building a SQL statement with string formatting or concatenation can let untrusted values alter the query.",
+      "remediation": "Use parameterized queries with placeholders supplied by the database driver.",
+      "references": ["https://cwe.mitre.org/data/definitions/89.html", "https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html"]
+    },
+    "B609": {
+      "title": "Wildcard injection in Linux commands",
+      "cwe": "CWE-78",
+      "explanation": "A shell command using a wildcard over untrusted files can treat file names as command options.",
+      "remediation": "Avoid shell expansion of untrusted names. Use explicit argument lists and prefix file names with a directory or -- as appropriate.",
+      "references": ["https://cwe.mitre.org/data/definitions/78.html"]
+    },
+    "B610": {
+      "title": "Django QuerySet.extra used",
+      "cwe": "CWE-89",
+      "explanation": "extra() accepts raw SQL fragments and where clauses that can introduce SQL injection when built from user input.",
+      "remediation": "Use the Django ORM expressions or parameterized raw SQL with placeholders.",
+      "references": ["https://cwe.mitre.org/data/definitions/89.html", "https://docs.djangoproject.com/en/stable/ref/models/querysets/#extra"]
+    },
+    "B611": {
+      "title": "Django RawSQL used",
+      "cwe": "CWE-89",
+      "explanation": "RawSQL inserts raw SQL into a query. Interpolated user input can change the statement.",
+      "remediation": "Supply parameters through the params argument and avoid interpolating untrusted values into SQL text.",
+      "references": ["https://cwe.mitre.org/data/definitions/89.html", "https://docs.djangoproject.com/en/stable/ref/models/expressions/#django.db.models.expressions.RawSQL"]
+    },
+    "B701": {
+      "title": "Jinja2 autoescape disabled",
+      "cwe": "CWE-79",
+      "explanation": "Rendering Jinja2 templates with autoescape disabled outputs unescaped HTML and can enable cross-site scripting.",
+      "remediation": "Enable autoescape for HTML templates and escape untrusted values explicitly where needed.",
+      "references": ["https://cwe.mitre.org/data/definitions/79.html", "https://jinja.palletsprojects.com/en/stable/api/#autoescaping"]
+    },
+    "B702": {
+      "title": "Use of Mako templates",
+      "cwe": "CWE-79",
+      "explanation": "Mako does not escape output by default, so untrusted values rendered into templates can inject HTML or script.",
+      "remediation": "Enable default filters with escape or html_escape on output expressions, or use an autoescaping template engine.",
+      "references": ["https://cwe.mitre.org/data/definitions/79.html", "https://www.makotemplates.org/docs/filtering.html"]
+    },
+    "B703": {
+      "title": "Django mark_safe on a non-literal value",
+      "cwe": "CWE-79",
+      "explanation": "mark_safe marks a value as trusted HTML and bypasses escaping, which can enable cross-site scripting when applied to untrusted data.",
+      "remediation": "Avoid mark_safe on dynamic values. Use format_html or templates, which escape their arguments.",
+      "references": ["https://cwe.mitre.org/data/definitions/79.html", "https://docs.djangoproject.com/en/stable/ref/utils/"]
+    },
+    "cg.js.eval": {
+      "title": "Dynamic code execution via eval",
+      "cwe": "CWE-95",
+      "explanation": "eval() compiles a string as JavaScript in the current scope. If an attacker can influence the argument, they can run arbitrary script with the page or server privileges.",
+      "remediation": "Remove eval(). Parse data with JSON.parse or implement an explicit dispatch table for the operations the application needs.",
+      "references": ["https://cwe.mitre.org/data/definitions/95.html", "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/eval"]
+    },
+    "cg.js.new-function": {
+      "title": "Runtime code construction with new Function",
+      "cwe": "CWE-95",
+      "explanation": "The Function constructor compiles a string into a callable function at runtime. Dynamic input can inject statements that run when the function is called.",
+      "remediation": "Replace the Function constructor with authored functions, or parse configuration as data and select from a fixed set of handlers.",
+      "references": ["https://cwe.mitre.org/data/definitions/95.html", "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Function/Function"]
+    },
+    "cg.js.child-process-dynamic": {
+      "title": "Dynamic command execution via child_process",
+      "cwe": "CWE-78",
+      "explanation": "A child_process API is called with a dynamically built command. Untrusted input can add shell metacharacters or arguments and execute additional commands.",
+      "remediation": "Use execFile or spawn with a fixed executable and an argument array, validate each argument and never pass assembled commands to a shell.",
+      "references": ["https://cwe.mitre.org/data/definitions/78.html", "https://nodejs.org/api/child_process.html"]
+    },
+    "cg.js.dom-innerhtml": {
+      "title": "Untrusted HTML assigned via innerHTML or outerHTML",
+      "cwe": "CWE-79",
+      "explanation": "Assigning a non-literal value to innerHTML or outerHTML asks the browser to parse it as markup, so attacker-controlled HTML or script can run in the page.",
+      "remediation": "Use textContent for plain text, or sanitize the markup with a vetted HTML sanitizer before assigning it as HTML.",
+      "references": ["https://cwe.mitre.org/data/definitions/79.html", "https://developer.mozilla.org/en-US/docs/Web/API/Element/innerHTML"]
+    },
+    "cg.js.document-write": {
+      "title": "Untrusted HTML written via document.write",
+      "cwe": "CWE-79",
+      "explanation": "document.write and document.writeln parse their argument as HTML. A dynamic value can inject markup or script into the document.",
+      "remediation": "Build the document with DOM APIs and textContent, or sanitize HTML before inserting it.",
+      "references": ["https://cwe.mitre.org/data/definitions/79.html", "https://developer.mozilla.org/en-US/docs/Web/API/Document/write"]
+    },
+    "cg.js.weak-hash": {
+      "title": "Weak hash algorithm (MD5 or SHA-1)",
+      "cwe": "CWE-328",
+      "explanation": "MD5 and SHA-1 are not collision resistant. Using them for signatures, integrity checks or password storage weakens the protection they are meant to provide.",
+      "remediation": "Use SHA-256 or stronger for integrity and signatures, and use a memory-hard password hash such as Argon2 or bcrypt for passwords.",
+      "references": ["https://cwe.mitre.org/data/definitions/328.html", "https://nodejs.org/api/crypto.html#cryptocreatehashalgorithm-options"]
+    },
+    "cg.js.hardcoded-secret": {
+      "title": "Hardcoded secret in source code",
+      "cwe": "CWE-798",
+      "explanation": "A secret-like variable is assigned a string literal. Credentials in source code can leak through repositories, logs, bundles and build artifacts.",
+      "remediation": "Load the value from a secrets manager or environment variable at runtime and rotate any credential that was committed.",
+      "references": ["https://cwe.mitre.org/data/definitions/798.html", "https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html"]
+    },
+    "cg.js.tls-reject-unauthorized": {
+      "title": "TLS certificate validation disabled",
+      "cwe": "CWE-295",
+      "explanation": "Setting rejectUnauthorized to false or NODE_TLS_REJECT_UNAUTHORIZED to 0 disables certificate verification, so a network attacker can impersonate the server.",
+      "remediation": "Keep certificate validation enabled and configure a trusted CA bundle when a private CA is used.",
+      "references": ["https://cwe.mitre.org/data/definitions/295.html", "https://nodejs.org/api/https.html#class-httpsagent"]
+    },
+    "cg.ts.dangerously-set-inner-html": {
+      "title": "Unsanitized HTML via dangerouslySetInnerHTML",
+      "cwe": "CWE-79",
+      "explanation": "dangerouslySetInnerHTML injects a string as HTML instead of escaped text. A non-literal value can carry attacker-controlled markup or script.",
+      "remediation": "Render the value as JSX text so React escapes it, or sanitize the HTML with a vetted sanitizer before passing it.",
+      "references": ["https://cwe.mitre.org/data/definitions/79.html", "https://react.dev/reference/react-dom/components/common#dangerously-setting-the-inner-html"]
+    },
+    "cg.c.gets": {
+      "title": "Unbounded input with gets()",
+      "cwe": "CWE-120",
+      "explanation": "gets() reads a line into a buffer without any length limit, so long input overwrites adjacent memory.",
+      "remediation": "Read with fgets(buffer, sizeof(buffer), stdin) and handle the case where the line was truncated.",
+      "references": ["https://cwe.mitre.org/data/definitions/120.html", "https://cwe.mitre.org/data/definitions/242.html"]
+    },
+    "cg.c.strcpy": {
+      "title": "Unbounded string copy with strcpy()",
+      "cwe": "CWE-120",
+      "explanation": "strcpy() copies until it reaches a null terminator without checking the destination capacity. A longer source string overflows the buffer.",
+      "remediation": "Use a bounded copy such as snprintf or strlcpy and verify that the destination is large enough.",
+      "references": ["https://cwe.mitre.org/data/definitions/120.html", "https://cwe.mitre.org/data/definitions/787.html"]
+    },
+    "cg.c.strcat": {
+      "title": "Unbounded string concatenation with strcat()",
+      "cwe": "CWE-120",
+      "explanation": "strcat() appends to a destination buffer without checking how much space remains, so accumulated input can overflow it.",
+      "remediation": "Track the destination capacity and use a bounded append, checking the remaining size before every write.",
+      "references": ["https://cwe.mitre.org/data/definitions/120.html", "https://cwe.mitre.org/data/definitions/787.html"]
+    },
+    "cg.c.sprintf": {
+      "title": "Unbounded formatted write with sprintf()",
+      "cwe": "CWE-120",
+      "explanation": "sprintf() and vsprintf() write formatted output into a caller buffer with no size limit, so long results overflow the destination.",
+      "remediation": "Use snprintf(dst, sizeof(dst), ...) and check the returned length for truncation.",
+      "references": ["https://cwe.mitre.org/data/definitions/120.html", "https://cwe.mitre.org/data/definitions/787.html"]
+    },
+    "cg.c.scanf": {
+      "title": "Risky scanf family input",
+      "cwe": "CWE-120",
+      "explanation": "scanf and related functions can write past fixed buffers when the format string uses conversions such as percent-s without a maximum field width.",
+      "remediation": "Read with fgets and parse explicitly, or use fixed-width conversions that match the destination buffer capacity.",
+      "references": ["https://cwe.mitre.org/data/definitions/120.html", "https://cwe.mitre.org/data/definitions/676.html"]
+    },
+    "cg.c.system": {
+      "title": "Shell command execution with system()",
+      "cwe": "CWE-78",
+      "explanation": "system() runs a command through a shell. If the command string contains attacker-controlled data, shell metacharacters can start additional commands.",
+      "remediation": "Avoid system() with dynamic strings. Use a fixed command or fork/exec with a validated argument vector, and escape or reject untrusted values.",
+      "references": ["https://cwe.mitre.org/data/definitions/78.html", "https://man7.org/linux/man-pages/man3/system.3.html"]
+    },
+    "cg.c.popen": {
+      "title": "Shell command execution with popen()",
+      "cwe": "CWE-78",
+      "explanation": "popen() starts a command through a shell. If the command string includes untrusted input, shell metacharacters can run extra commands.",
+      "remediation": "Use a fixed command string with no untrusted data, or create a pipe and exec a validated program with an argument vector.",
+      "references": ["https://cwe.mitre.org/data/definitions/78.html", "https://man7.org/linux/man-pages/man3/popen.3.html"]
+    },
+    "cg.c.format-string": {
+      "title": "Non-literal format string",
+      "cwe": "CWE-134",
+      "explanation": "Passing a variable to a printf-style function as the format string lets attacker-controlled conversion specifiers read memory or corrupt the stack.",
+      "remediation": "Always use a literal format string, for example printf(\"%s\", value), and pass user data as an argument.",
+      "references": ["https://cwe.mitre.org/data/definitions/134.html", "https://cwe.mitre.org/data/definitions/787.html"]
+    },
+    "cg.c.hardcoded-secret": {
+      "title": "Hardcoded secret in C or C++ source",
+      "cwe": "CWE-798",
+      "explanation": "A secret-like macro or string variable is initialized with a literal. Credentials in source can leak through repositories, binaries and logs.",
+      "remediation": "Load secrets from a protected configuration source or environment variable at runtime and rotate any exposed credential.",
+      "references": ["https://cwe.mitre.org/data/definitions/798.html", "https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html"]
+    }
+  }
+}
