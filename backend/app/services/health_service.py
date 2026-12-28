@@ -136,7 +136,20 @@ def _resolve_executable(spec: str) -> str | None:
     if any(sep in candidate for sep in ("/", "\\")):
         path = Path(candidate)
         return str(path) if path.is_file() else None
-    return shutil.which(candidate)
+    found = shutil.which(candidate)
+    if found is not None:
+        return found
+    # Console scripts installed by pip/uv live beside the running interpreter
+    # even when its Scripts/bin directory is not on PATH (e.g. a venv that was
+    # invoked by full path). Check there before falling back to ``-m module``,
+    # because some tools (Semgrep >= 1.38) refuse to run via ``-m``.
+    interpreter_dir = Path(sys.executable).resolve().parent
+    suffixes = (".exe", ".cmd", ".bat", "") if sys.platform == "win32" else ("",)
+    for suffix in suffixes:
+        sibling = interpreter_dir / f"{candidate}{suffix}"
+        if sibling.is_file():
+            return str(sibling)
+    return None
 
 
 def _parse_version(output: str, fallback: str | None = None) -> str | None:

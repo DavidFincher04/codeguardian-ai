@@ -8,6 +8,7 @@ model artifact, Semgrep or Bandit installation.
 from __future__ import annotations
 
 import subprocess
+import sys
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -455,9 +456,11 @@ def test_bandit_probe_parses_version_from_multiline_output(
 
 
 def test_tool_probe_missing_executable_and_package_is_not_ok(
-    monkeypatch: pytest.MonkeyPatch,
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     monkeypatch.setattr(health_service.shutil, "which", lambda _name: None)
+    # Isolate from any console script installed beside the real interpreter.
+    monkeypatch.setattr(health_service.sys, "executable", str(tmp_path / "python"))
     monkeypatch.setattr(
         health_service.importlib.metadata,
         "version",
@@ -476,11 +479,51 @@ def test_tool_probe_missing_executable_and_package_is_not_ok(
     assert "not found" in result.detail
 
 
+def test_resolve_executable_finds_console_script_beside_interpreter(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    fake_python = tmp_path / "python"
+    fake_python.write_text("")
+    script_name = "semgrep.exe" if sys.platform == "win32" else "semgrep"
+    (tmp_path / script_name).write_text("")
+    monkeypatch.setattr(health_service.shutil, "which", lambda _name: None)
+    monkeypatch.setattr(health_service.sys, "executable", str(fake_python))
+
+    assert health_service._resolve_executable("semgrep") == str(tmp_path / script_name)
+
+
+def test_semgrep_probe_uses_script_beside_interpreter_when_not_on_path(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    fake_python = tmp_path / "python"
+    fake_python.write_text("")
+    script_name = "semgrep.exe" if sys.platform == "win32" else "semgrep"
+    script = tmp_path / script_name
+    script.write_text("")
+    commands: list[list[str]] = []
+    monkeypatch.setattr(health_service.shutil, "which", lambda _name: None)
+    monkeypatch.setattr(health_service.sys, "executable", str(fake_python))
+    monkeypatch.setattr(
+        health_service.subprocess,
+        "run",
+        lambda command, **_k: (commands.append(command), _completed(stdout="1.190.0\n"))[1],
+    )
+
+    result = health_service._probe_semgrep(
+        SimpleNamespace(semgrep_bin="semgrep", tool_timeout_seconds=5)
+    )
+
+    assert result == SemgrepCheck(ok=True, version="1.190.0", detail=None)
+    assert commands == [[str(script), "--version"]]
+
+
 def test_tool_probe_falls_back_to_python_module_when_script_missing(
-    monkeypatch: pytest.MonkeyPatch,
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     commands: list[list[str]] = []
     monkeypatch.setattr(health_service.shutil, "which", lambda _name: None)
+    # Isolate from any console script installed beside the real interpreter.
+    monkeypatch.setattr(health_service.sys, "executable", str(tmp_path / "python"))
     monkeypatch.setattr(
         health_service.importlib.metadata, "version", lambda _name: "1.8.6"
     )
