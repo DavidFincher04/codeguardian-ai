@@ -1,18 +1,18 @@
-"""Meta router (W0 placeholder; owner W7 replaces it)."""
+"""Meta router (owner W7)."""
 
 from __future__ import annotations
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter
+
+from app.schemas import ModelCardResponse
+from app.services.meta_service import get_model_card_response
 
 router = APIRouter(prefix="/meta", tags=["meta"])
 
 
-@router.get("/model-card")
-def get_model_card() -> None:
-    raise HTTPException(
-        status_code=501,
-        detail={"code": "NOT_IMPLEMENTED", "message": "Not implemented yet", "details": None},
-    )
+@router.get("/model-card", response_model=ModelCardResponse)
+def get_model_card() -> ModelCardResponse:
+    return get_model_card_response()
 
 
 __all__ = ["router"]
