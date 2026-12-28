@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "model_version": "cag-gnn-v1",
+  "model_class": "CagGnn",
+  "node_kinds": [
+    "entry",
+    "exit",
+    "declaration",
+    "assignment",
+    "call",
+    "if",
+    "loop",
+    "switch",
+    "return",
+    "jump",
+    "block-other",
+    "expression-other"
+  ],
+  "edge_types": [
+    "ast",
+    "cfg",
+    "control",
+    "data",
+    "dom",
+    "postdom"
+  ],
+  "max_tokens": 10,
+  "token_embedding_dim": 32,
+  "node_kind_embedding_dim": 16,
+  "hidden_dim": 64,
+  "num_layers": 2,
+  "dropout": 0.2,
+  "classifier_hidden_dim": 64,
+  "vocab_size": 5004
+}
