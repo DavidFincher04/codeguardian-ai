@@ -1,0 +1,20 @@
+rules:
+  - id: cg.c.scanf
+    languages: [c, cpp]
+    severity: WARNING
+    message: >-
+      scanf-family input can write past fixed buffers when formats lack explicit
+      field widths. Prefer fgets() plus parsing, or use width-limited formats.
+    metadata:
+      category: security
+      cwe: "CWE-120"
+      confidence: medium
+      title: "Risky scanf family input"
+      references:
+        - "https://cwe.mitre.org/data/definitions/120.html"
+        - "https://cwe.mitre.org/data/definitions/676.html"
+    patterns:
+      - pattern-either:
+          - pattern: scanf($FMT, ...);
+          - pattern: fscanf($STREAM, $FMT, ...);
+          - pattern: sscanf($SRC, $FMT, ...);

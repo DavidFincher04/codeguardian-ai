@@ -1,0 +1,29 @@
+rules:
+  - id: cg.js.child-process-dynamic
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      A child_process call runs a dynamically built command. If any part comes
+      from a user, shell metacharacters or extra arguments can execute commands.
+    metadata:
+      category: security
+      cwe: "CWE-78"
+      confidence: medium
+      title: "Dynamic command execution via child_process"
+      references:
+        - "https://cwe.mitre.org/data/definitions/78.html"
+        - "https://nodejs.org/api/child_process.html"
+    patterns:
+      - pattern-either:
+          - pattern: child_process.exec($CMD, ...)
+          - pattern: child_process.execSync($CMD, ...)
+          - pattern: child_process.spawn($CMD, ...)
+          - pattern: child_process.spawnSync($CMD, ...)
+          - pattern: child_process.execFile($CMD, ...)
+          - pattern: child_process.execFileSync($CMD, ...)
+          - pattern: require("child_process").exec($CMD, ...)
+          - pattern: require("child_process").execSync($CMD, ...)
+          - pattern: require("child_process").spawn($CMD, ...)
+      - metavariable-regex:
+          metavariable: $CMD
+          regex: '^[^"'']'

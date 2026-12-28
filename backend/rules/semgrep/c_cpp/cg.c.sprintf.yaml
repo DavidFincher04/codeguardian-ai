@@ -1,0 +1,19 @@
+rules:
+  - id: cg.c.sprintf
+    languages: [c, cpp]
+    severity: ERROR
+    message: >-
+      sprintf() formats into a caller-provided buffer without a size limit,
+      which can overflow the destination. Use snprintf() with the buffer size.
+    metadata:
+      category: security
+      cwe: "CWE-120"
+      confidence: high
+      title: "Unbounded formatted write with sprintf()"
+      references:
+        - "https://cwe.mitre.org/data/definitions/120.html"
+        - "https://cwe.mitre.org/data/definitions/787.html"
+    patterns:
+      - pattern-either:
+          - pattern: sprintf($BUF, ...);
+          - pattern: vsprintf($BUF, ...);

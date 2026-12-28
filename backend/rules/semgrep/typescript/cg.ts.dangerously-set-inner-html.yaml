@@ -1,0 +1,22 @@
+rules:
+  - id: cg.ts.dangerously-set-inner-html
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: >-
+      dangerouslySetInnerHTML injects a non-literal string as HTML. Without
+      sanitization this can enable cross-site scripting.
+    metadata:
+      category: security
+      cwe: "CWE-79"
+      confidence: medium
+      title: "Unsanitized HTML via dangerouslySetInnerHTML"
+      references:
+        - "https://cwe.mitre.org/data/definitions/79.html"
+        - "https://react.dev/reference/react-dom/components/common#dangerously-setting-the-inner-html"
+    patterns:
+      - pattern-either:
+          - pattern: '<$TAG ... dangerouslySetInnerHTML={{__html: $VAL}} ... />'
+          - pattern: '<$TAG ... dangerouslySetInnerHTML={{__html: $VAL}} ...>...</$TAG>'
+      - metavariable-regex:
+          metavariable: $VAL
+          regex: '^[^"'']'

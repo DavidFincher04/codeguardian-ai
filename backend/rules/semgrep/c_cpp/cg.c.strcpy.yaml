@@ -1,0 +1,18 @@
+rules:
+  - id: cg.c.strcpy
+    languages: [c, cpp]
+    severity: ERROR
+    message: >-
+      strcpy() copies until a null terminator without checking the destination
+      size, which can overflow the buffer. Use a bounded copy that respects the
+      destination capacity.
+    metadata:
+      category: security
+      cwe: "CWE-120"
+      confidence: high
+      title: "Unbounded string copy with strcpy()"
+      references:
+        - "https://cwe.mitre.org/data/definitions/120.html"
+        - "https://cwe.mitre.org/data/definitions/787.html"
+    patterns:
+      - pattern: strcpy($DST, $SRC);

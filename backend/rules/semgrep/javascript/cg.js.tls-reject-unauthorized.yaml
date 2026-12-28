@@ -1,0 +1,17 @@
+rules:
+  - id: cg.js.tls-reject-unauthorized
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      Disabling TLS certificate verification allows a network attacker to
+      impersonate the remote server.
+    metadata:
+      category: security
+      cwe: "CWE-295"
+      confidence: high
+      title: "TLS certificate validation disabled"
+      references:
+        - "https://cwe.mitre.org/data/definitions/295.html"
+        - "https://nodejs.org/api/https.html#class-httpsagent"
+    patterns:
+      - pattern-regex: '(rejectUnauthorized\s*:\s*false|NODE_TLS_REJECT_UNAUTHORIZED\s*=\s*["'']0["''])'

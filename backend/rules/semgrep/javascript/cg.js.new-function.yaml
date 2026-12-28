@@ -1,0 +1,18 @@
+rules:
+  - id: cg.js.new-function
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      Constructing a function from a string with new Function() compiles code at
+      runtime and can execute injected JavaScript.
+    metadata:
+      category: security
+      cwe: "CWE-95"
+      confidence: high
+      title: "Runtime code construction with new Function"
+      references:
+        - "https://cwe.mitre.org/data/definitions/95.html"
+        - "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Function/Function"
+    patterns:
+      - pattern: new Function(...)
+      - pattern-not: new Function("...")

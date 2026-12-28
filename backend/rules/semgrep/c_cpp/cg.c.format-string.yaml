@@ -1,0 +1,24 @@
+rules:
+  - id: cg.c.format-string
+    languages: [c, cpp]
+    severity: ERROR
+    message: >-
+      A non-literal value is used as a printf-style format string. If it
+      contains attacker-controlled conversion specifiers, it can leak memory or
+      corrupt the stack.
+    metadata:
+      category: security
+      cwe: "CWE-134"
+      confidence: medium
+      title: "Non-literal format string"
+      references:
+        - "https://cwe.mitre.org/data/definitions/134.html"
+        - "https://cwe.mitre.org/data/definitions/787.html"
+    patterns:
+      - pattern-either:
+          - pattern: printf($FMT, ...);
+          - pattern: fprintf($STREAM, $FMT, ...);
+          - pattern: syslog($PRIO, $FMT, ...);
+      - metavariable-regex:
+          metavariable: $FMT
+          regex: '^[A-Za-z_]'

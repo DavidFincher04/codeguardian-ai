@@ -1,0 +1,17 @@
+rules:
+  - id: cg.c.gets
+    languages: [c, cpp]
+    severity: ERROR
+    message: >-
+      gets() reads a line without any length limit and can overflow the
+      destination buffer. Use fgets() with the buffer size instead.
+    metadata:
+      category: security
+      cwe: "CWE-120"
+      confidence: high
+      title: "Unbounded input with gets()"
+      references:
+        - "https://cwe.mitre.org/data/definitions/120.html"
+        - "https://cwe.mitre.org/data/definitions/242.html"
+    patterns:
+      - pattern: gets($BUF);

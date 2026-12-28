@@ -1,0 +1,22 @@
+rules:
+  - id: cg.js.weak-hash
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: >-
+      MD5 and SHA-1 are not collision resistant. Use SHA-256 or stronger for
+      integrity, and a memory-hard password hash for passwords.
+    metadata:
+      category: security
+      cwe: "CWE-328"
+      confidence: high
+      title: "Weak hash algorithm (MD5 or SHA-1)"
+      references:
+        - "https://cwe.mitre.org/data/definitions/328.html"
+        - "https://nodejs.org/api/crypto.html#cryptocreatehashalgorithm-options"
+    patterns:
+      - pattern-either:
+          - pattern: $CRYPTO.createHash($ALGO)
+          - pattern: createHash($ALGO)
+      - metavariable-regex:
+          metavariable: $ALGO
+          regex: '^(?i:["'']?(md5|sha1)["'']?)$'
