@@ -1,8 +1,12 @@
-"""Application settings (W0 placeholder; owner W2 replaces/augments).
+"""Application settings (owner W2).
 
 Reads the frozen environment variable names from ``docs/workstreams.md`` §2.6
 using pydantic-settings. Relative path defaults resolve against the ``backend/``
 directory so the app behaves the same from any working directory.
+
+``TEST_DATABASE_URL`` is an optional test-only variable (read by
+``backend/tests/conftest.py``; not part of ``.env.example``). ``ENV=production``
+always forces ``COOKIE_SECURE=true`` per §2.2/§2.6.
 """
 
 from __future__ import annotations
@@ -11,7 +15,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import field_validator
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
@@ -57,6 +61,9 @@ class Settings(BaseSettings):
     demo_user_email: str | None = None
     demo_user_password: str | None = None
 
+    # Optional test-only database URL (documented in docs/handoffs/W2.md).
+    test_database_url: str | None = None
+
     @field_validator(
         "frontend_dist_dir",
         "model_artifact_dir",
@@ -69,6 +76,12 @@ class Settings(BaseSettings):
         if value.is_absolute():
             return value
         return (BACKEND_DIR / value).resolve()
+
+    @model_validator(mode="after")
+    def _force_secure_cookie_in_production(self) -> "Settings":
+        if self.env == "production":
+            self.cookie_secure = True
+        return self
 
 
 @lru_cache
