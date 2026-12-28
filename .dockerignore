@@ -1,0 +1,67 @@
+# Keep the Docker build context small and free of secrets/raw data.
+# Note: ml/artifacts/** (the trained model) IS intentionally included.
+
+# Version control, editor and repo meta
+.git
+.gitignore
+.github
+.idea
+.vscode
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Docs and files not needed at runtime
+docs
+README.md
+PROGRESS.md
+docker-compose.yml
+.dockerignore
+
+# Environment files — never bake secrets into an image
+.env
+.env.*
+**/.env
+**/.env.*
+
+# Python caches, virtualenvs and test artifacts
+**/__pycache__
+**/*.py[cod]
+**/*$py.class
+**/.venv
+**/venv
+**/.pytest_cache
+**/.ruff_cache
+**/.mypy_cache
+**/.coverage
+**/.coverage.*
+**/coverage.xml
+**/htmlcov
+**/*.egg-info
+**/build
+**/dist
+backend/tests/**/tmp
+backend/tests/tmp
+**/test-results
+**/playwright-report
+
+# Node / frontend build artifacts (rebuilt inside the Node build stage)
+**/node_modules
+frontend/dist
+**/.vite
+**/*.tsbuildinfo
+
+# Datasets stay local; trained artifacts under ml/artifacts stay included.
+ml/data/raw
+ml/data/processed
+ml/data
+**/*.pt
+!ml/artifacts/**/*.pt
+**/*.onnx
+**/*.pth
+**/*.ckpt
+
+# Local logs / scratch data
+**/*.log
+tmp
+.tmp

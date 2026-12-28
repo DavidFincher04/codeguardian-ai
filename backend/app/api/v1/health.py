@@ -1,38 +1,24 @@
-"""Health router (W0 placeholder; owner W1 replaces it).
+"""Health router (owner W1).
 
-``GET /health`` returns ``200`` even when degraded. The placeholder reports every
-check as not ok with ``detail="not implemented"``.
+``GET /api/v1/health`` requires no authentication and always returns ``200``
+even when degraded. Contract: ``docs/workstreams.md`` §2.3 and
+``docs/contracts/api.md``.
 """
 
 from __future__ import annotations
 
 from fastapi import APIRouter
 
-from app.schemas.scans import (
-    BanditCheck,
-    DatabaseCheck,
-    HealthChecks,
-    HealthResponse,
-    ModelCheck,
-    SemgrepCheck,
-    WorkerCheck,
-)
+from app.schemas.scans import HealthResponse
+from app.services import health_service
 
 router = APIRouter(tags=["health"])
 
 
 @router.get("/health", response_model=HealthResponse)
 def get_health() -> HealthResponse:
-    return HealthResponse(
-        status="degraded",
-        checks=HealthChecks(
-            database=DatabaseCheck(ok=False, detail="not implemented"),
-            worker=WorkerCheck(ok=False, queue_depth=0, active_scan_id=None),
-            model=ModelCheck(ok=False, model_version=None, detail="not implemented"),
-            semgrep=SemgrepCheck(ok=False, version=None, detail="not implemented"),
-            bandit=BanditCheck(ok=False, version=None, detail="not implemented"),
-        ),
-    )
+    """Return the truthful health of database, worker, model, semgrep and bandit."""
+    return health_service.get_health()
 
 
 __all__ = ["router"]
