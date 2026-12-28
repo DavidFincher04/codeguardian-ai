@@ -759,20 +759,20 @@ def test_orm_models_expose_contract_tables_columns_and_enums() -> None:
     } <= index_names
 
 
-def test_analysis_stubs_import_and_report_unavailable(tmp_path: Path) -> None:
+def test_analysis_facades_are_real_and_ml_stub_reports_unavailable(
+    tmp_path: Path,
+) -> None:
+    # W4 replaced the SAST stub: no files means no tools are invoked at all.
     outcome = run_sast([], tmp_path)
     assert outcome.findings == []
-    assert {d.code for d in outcome.diagnostics} == {"TOOL_MISSING"}
-    assert {d.details["tool"] for d in outcome.diagnostics if d.details} == {
-        "bandit",
-        "semgrep",
-    }
-    assert set(outcome.tools) == {"bandit", "semgrep"}
-    assert all(tool.ok is False for tool in outcome.tools.values())
+    assert outcome.diagnostics == []
+    assert outcome.tools == {}
     assert outcome.findings_capped is False
 
+    # W5 replaced the CAG stub with a real (empty-input) builder.
     assert analyze_cpp_files([]) == []
 
+    # W6 has not merged yet, so the ML scorer is still the W0 stub.
     with pytest.raises(ModelUnavailable):
         load_scorer(tmp_path)
     status = artifact_status(tmp_path)
