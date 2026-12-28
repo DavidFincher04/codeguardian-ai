@@ -116,31 +116,35 @@ def test_create_app_registers_every_contract_route() -> None:
     assert EXPECTED_ROUTES <= registered
 
 
-def test_health_placeholder_returns_degraded_health_response() -> None:
+def test_health_returns_truthful_health_response() -> None:
+    """W1 replaced the placeholder health body with real probes.
+
+    Probes depend on the machine (DB reachable, tools installed, W3 worker,
+    W6 model artifact), so this smoke test asserts the frozen contract shape
+    and the truthfulness invariant rather than a fixed environment snapshot.
+    """
     client = TestClient(create_app())
     response = client.get("/api/v1/health")
 
     assert response.status_code == 200
     body = response.json()
-    assert body == {
-        "status": "degraded",
-        "checks": {
-            "database": {"ok": False, "detail": "not implemented"},
-            "worker": {"ok": False, "queue_depth": 0, "active_scan_id": None},
-            "model": {"ok": False, "model_version": None, "detail": "not implemented"},
-            "semgrep": {"ok": False, "version": None, "detail": "not implemented"},
-            "bandit": {"ok": False, "version": None, "detail": "not implemented"},
-        },
-    }
     parsed = HealthResponse.model_validate(body)
-    assert parsed.status == "degraded"
-    assert all(not check.ok for check in (
+
+    checks = (
         parsed.checks.database,
         parsed.checks.worker,
         parsed.checks.model,
         parsed.checks.semgrep,
         parsed.checks.bandit,
-    ))
+    )
+    assert all(isinstance(check.ok, bool) for check in checks)
+    expected_status = "ok" if all(check.ok for check in checks) else "degraded"
+    assert parsed.status == expected_status
+
+    # Probe details must never leak credentials or connection strings.
+    serialized = json.dumps(body)
+    assert "codeguardian:codeguardian" not in serialized
+    assert "postgresql" not in serialized.lower()
 
 
 def assert_error_envelope(
