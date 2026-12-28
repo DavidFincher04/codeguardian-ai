@@ -1,0 +1,54 @@
+# Local development stack for CodeGuardian AI.
+#
+#   docker compose up --build
+#   curl http://localhost:7860/api/v1/health
+#
+# PostgreSQL 16 runs in its own container with a named volume and a pg_isready
+# healthcheck. The app container waits for that healthcheck, then the
+# entrypoint waits for the database, runs `alembic upgrade head` and starts one
+# Uvicorn process on port 7860.
+name: codeguardian
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: codeguardian
+      POSTGRES_PASSWORD: codeguardian
+      POSTGRES_DB: codeguardian
+    ports:
+      - "5432:5432"
+    volumes:
+      - codeguardian_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U codeguardian -d codeguardian"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+    restart: unless-stopped
+
+  app:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ENV: development
+      DATABASE_URL: postgresql+psycopg://codeguardian:codeguardian@db:5432/codeguardian
+      # Development-only default; override with a real secret in your shell.
+      JWT_SECRET: ${JWT_SECRET:-dev-change-me}
+      COOKIE_SECURE: "false"
+      FRONTEND_DIST_DIR: /app/frontend/dist
+      MODEL_ARTIFACT_DIR: /app/ml/artifacts/cag-gnn-v1
+      SEMGREP_RULES_DIR: /app/backend/rules/semgrep
+      EXPLANATIONS_DIR: /app/backend/rules/explanations
+      SEMGREP_BIN: semgrep
+    ports:
+      - "7860:7860"
+    restart: unless-stopped
+
+volumes:
+  codeguardian_pgdata:
