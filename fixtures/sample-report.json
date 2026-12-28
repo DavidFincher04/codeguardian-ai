@@ -1,0 +1,679 @@
+{
+  "report_version": "1.0",
+  "generated_at": "2026-12-27T10:00:10Z",
+  "scan": {
+    "id": "11111111-1111-4111-8111-111111111111",
+    "status": "partial",
+    "created_at": "2026-12-27T10:00:00Z",
+    "completed_at": "2026-12-27T10:00:09Z",
+    "engine_version": "0.1.0",
+    "model_version": "cag-gnn-v1"
+  },
+  "scope": {
+    "source_kind": "files",
+    "files": [
+      {
+        "id": "a1000000-0000-4000-8000-000000000001",
+        "filename": "vulnerable.py",
+        "language": "python",
+        "size_bytes": 1117,
+        "sha256": "39c4c9ab19a7855ff7d894230882dc0fae9d3df3479097bee17f4aecf62810bd"
+      },
+      {
+        "id": "a1000000-0000-4000-8000-000000000002",
+        "filename": "app.js",
+        "language": "javascript",
+        "size_bytes": 803,
+        "sha256": "205b2d891ab4a3869f6e35f2a781d75d03127431290583eeddab8b9ee9c129c8"
+      },
+      {
+        "id": "a1000000-0000-4000-8000-000000000003",
+        "filename": "buffer.c",
+        "language": "c",
+        "size_bytes": 1219,
+        "sha256": "32ef8801ba0f8ae3d36d57f9bfbc24c083eb74b954361813816d37f21bb3f69b"
+      },
+      {
+        "id": "a1000000-0000-4000-8000-000000000004",
+        "filename": "safe.c",
+        "language": "c",
+        "size_bytes": 650,
+        "sha256": "0bcbb5daa0f75f48dee808d10e4bfe37fc64a39074c911427431675295a83e1e"
+      },
+      {
+        "id": "a1000000-0000-4000-8000-000000000005",
+        "filename": "utils.ts",
+        "language": "typescript",
+        "size_bytes": 496,
+        "sha256": "c4c3a57a7e1e196ed3d88f58a7584d7f101ffe22252c2901e7f20861293c90d3"
+      }
+    ],
+    "limits": {
+      "max_files": 20,
+      "max_total_bytes": 1048576,
+      "allowed_extensions": [
+        ".py",
+        ".js",
+        ".jsx",
+        ".ts",
+        ".tsx",
+        ".c",
+        ".h",
+        ".cpp",
+        ".cc",
+        ".cxx",
+        ".hpp"
+      ]
+    }
+  },
+  "summary": {
+    "files_total": 5,
+    "files_scanned": 5,
+    "files_skipped": 0,
+    "findings_total": 9,
+    "findings_by_severity": {
+      "critical": 0,
+      "high": 3,
+      "medium": 5,
+      "low": 1,
+      "info": 0
+    },
+    "findings_by_source": {
+      "bandit": 5,
+      "semgrep": 4
+    },
+    "findings_by_language": {
+      "python": 5,
+      "javascript": 3,
+      "typescript": 1
+    },
+    "top_cwes": [
+      {
+        "cwe": "CWE-79",
+        "count": 2
+      },
+      {
+        "cwe": "CWE-95",
+        "count": 2
+      },
+      {
+        "cwe": "CWE-327",
+        "count": 1
+      },
+      {
+        "cwe": "CWE-328",
+        "count": 1
+      },
+      {
+        "cwe": "CWE-502",
+        "count": 1
+      },
+      {
+        "cwe": "CWE-78",
+        "count": 1
+      },
+      {
+        "cwe": "CWE-798",
+        "count": 1
+      }
+    ],
+    "functions_total": 5,
+    "functions_scored": 4,
+    "functions_skipped": 1,
+    "functions_failed": 0,
+    "functions_by_band": {
+      "low": 1,
+      "medium": 2,
+      "high": 1
+    },
+    "findings_capped": false,
+    "graph_mode": "full",
+    "diagnostics": []
+  },
+  "findings": [
+    {
+      "id": "d1000000-0000-4000-8000-000000000001",
+      "scan_id": "11111111-1111-4111-8111-111111111111",
+      "file_id": "a1000000-0000-4000-8000-000000000002",
+      "filename": "app.js",
+      "language": "javascript",
+      "source": "semgrep",
+      "rule_id": "cg-js-eval",
+      "title": "Dynamic code execution via eval",
+      "message": "User-controlled input reaches eval(), which executes arbitrary JavaScript.",
+      "explanation": "eval() interprets its string argument as JavaScript in the current scope. When the string can come from user input, an attacker can run arbitrary code in the page or process.",
+      "remediation": "Avoid eval(); parse data with JSON.parse() or dispatch through an explicit, validated table of operations.",
+      "cwe": "CWE-95",
+      "severity": "high",
+      "confidence": "high",
+      "start_line": 16,
+      "end_line": 16,
+      "start_col": 10,
+      "end_col": 24,
+      "evidence": "  return eval(userInput);",
+      "metadata": {
+        "check_id": "cg-js-eval",
+        "path": "app.js",
+        "category": "security",
+        "cwe": [
+          "CWE-95"
+        ]
+      }
+    },
+    {
+      "id": "d1000000-0000-4000-8000-000000000002",
+      "scan_id": "11111111-1111-4111-8111-111111111111",
+      "file_id": "a1000000-0000-4000-8000-000000000001",
+      "filename": "vulnerable.py",
+      "language": "python",
+      "source": "bandit",
+      "rule_id": "B307",
+      "title": "Use of eval",
+      "message": "Use of possibly insecure function - consider using safer ast.literal_eval.",
+      "explanation": "Python's eval() executes its argument as code. When input can come from a user it allows arbitrary code execution inside the application process.",
+      "remediation": "Replace eval() with ast.literal_eval() for literals, or an explicit allow-listed parser for structured input.",
+      "cwe": "CWE-95",
+      "severity": "high",
+      "confidence": "high",
+      "start_line": 16,
+      "end_line": 16,
+      "start_col": 12,
+      "end_col": 27,
+      "evidence": "    return eval(user_input)",
+      "metadata": {
+        "test_id": "B307",
+        "test_name": "blacklist",
+        "issue_severity": "HIGH",
+        "issue_confidence": "HIGH"
+      }
+    },
+    {
+      "id": "d1000000-0000-4000-8000-000000000003",
+      "scan_id": "11111111-1111-4111-8111-111111111111",
+      "file_id": "a1000000-0000-4000-8000-000000000001",
+      "filename": "vulnerable.py",
+      "language": "python",
+      "source": "bandit",
+      "rule_id": "B602",
+      "title": "subprocess call with shell=True",
+      "message": "subprocess call with shell=True identified, security issue.",
+      "explanation": "Running a command through shell=True lets shell metacharacters in concatenated input alter or extend the command, which can lead to command injection.",
+      "remediation": "Pass an argument list with shell=False (for example subprocess.run(['ls', '-la', path], check=True)) and validate user-controlled arguments.",
+      "cwe": "CWE-78",
+      "severity": "high",
+      "confidence": "medium",
+      "start_line": 21,
+      "end_line": 21,
+      "start_col": 14,
+      "end_col": 77,
+      "evidence": "    output = subprocess.check_output(\"ls -la \" + path, shell=True, text=True)",
+      "metadata": {
+        "test_id": "B602",
+        "test_name": "subprocess_popen_with_shell_equals_true",
+        "issue_severity": "HIGH",
+        "issue_confidence": "MEDIUM"
+      }
+    },
+    {
+      "id": "d1000000-0000-4000-8000-000000000004",
+      "scan_id": "11111111-1111-4111-8111-111111111111",
+      "file_id": "a1000000-0000-4000-8000-000000000005",
+      "filename": "utils.ts",
+      "language": "typescript",
+      "source": "semgrep",
+      "rule_id": "cg-dom-innerhtml",
+      "title": "Untrusted HTML assigned via innerHTML",
+      "message": "Element.innerHTML is assigned a non-literal value, which can introduce cross-site scripting.",
+      "explanation": "Assigning untrusted strings to innerHTML parses them as HTML, so markup and script-bearing attributes can be injected into the page.",
+      "remediation": "Assign text with textContent, or sanitize the value with a vetted library such as DOMPurify before inserting HTML.",
+      "cwe": "CWE-79",
+      "severity": "medium",
+      "confidence": "medium",
+      "start_line": 6,
+      "end_line": 6,
+      "start_col": 3,
+      "end_col": 26,
+      "evidence": "  element.innerHTML = bio;",
+      "metadata": {
+        "check_id": "cg-dom-innerhtml",
+        "path": "utils.ts",
+        "category": "security",
+        "cwe": [
+          "CWE-79"
+        ]
+      }
+    },
+    {
+      "id": "d1000000-0000-4000-8000-000000000005",
+      "scan_id": "11111111-1111-4111-8111-111111111111",
+      "file_id": "a1000000-0000-4000-8000-000000000002",
+      "filename": "app.js",
+      "language": "javascript",
+      "source": "semgrep",
+      "rule_id": "cg-dom-innerhtml",
+      "title": "Untrusted HTML assigned via innerHTML",
+      "message": "Element.innerHTML is assigned a non-literal value, which can introduce cross-site scripting.",
+      "explanation": "Assigning untrusted strings to innerHTML parses them as HTML, so markup and script-bearing attributes can be injected into the page.",
+      "remediation": "Assign text with textContent, or sanitize the value with a vetted library such as DOMPurify before inserting HTML.",
+      "cwe": "CWE-79",
+      "severity": "medium",
+      "confidence": "medium",
+      "start_line": 10,
+      "end_line": 10,
+      "start_col": 3,
+      "end_col": 34,
+      "evidence": "  container.innerHTML = userInput;",
+      "metadata": {
+        "check_id": "cg-dom-innerhtml",
+        "path": "app.js",
+        "category": "security",
+        "cwe": [
+          "CWE-79"
+        ]
+      }
+    },
+    {
+      "id": "d1000000-0000-4000-8000-000000000006",
+      "scan_id": "11111111-1111-4111-8111-111111111111",
+      "file_id": "a1000000-0000-4000-8000-000000000002",
+      "filename": "app.js",
+      "language": "javascript",
+      "source": "semgrep",
+      "rule_id": "cg-js-weak-hash",
+      "title": "Weak hash algorithm (MD5)",
+      "message": "MD5 is used to hash data; it is not collision resistant.",
+      "explanation": "MD5 is a broken digest algorithm: collisions can be generated cheaply, so it must not be used for integrity or password hashing.",
+      "remediation": "Use SHA-256 or stronger for integrity checks, and a memory-hard password hash such as Argon2id for passwords.",
+      "cwe": "CWE-328",
+      "severity": "medium",
+      "confidence": "medium",
+      "start_line": 21,
+      "end_line": 21,
+      "start_col": 10,
+      "end_col": 61,
+      "evidence": "  return crypto.createHash(\"md5\").update(value).digest(\"hex\");",
+      "metadata": {
+        "check_id": "cg-js-weak-hash",
+        "path": "app.js",
+        "category": "security",
+        "cwe": [
+          "CWE-328"
+        ]
+      }
+    },
+    {
+      "id": "d1000000-0000-4000-8000-000000000007",
+      "scan_id": "11111111-1111-4111-8111-111111111111",
+      "file_id": "a1000000-0000-4000-8000-000000000001",
+      "filename": "vulnerable.py",
+      "language": "python",
+      "source": "bandit",
+      "rule_id": "B324",
+      "title": "Use of insecure hash function (MD5)",
+      "message": "Use of weak MD5 hash for security. Consider usedforsecurity=False",
+      "explanation": "MD5 is vulnerable to collision attacks and is unsuitable for password or integrity protection.",
+      "remediation": "Use SHA-256 or stronger non-password digests, and Argon2id or bcrypt for password storage.",
+      "cwe": "CWE-327",
+      "severity": "medium",
+      "confidence": "high",
+      "start_line": 27,
+      "end_line": 27,
+      "start_col": 12,
+      "end_col": 60,
+      "evidence": "    return hashlib.md5(password.encode(\"utf-8\")).hexdigest()",
+      "metadata": {
+        "test_id": "B324",
+        "test_name": "hashlib_insecure_hash_functions",
+        "issue_severity": "MEDIUM",
+        "issue_confidence": "HIGH"
+      }
+    },
+    {
+      "id": "d1000000-0000-4000-8000-000000000008",
+      "scan_id": "11111111-1111-4111-8111-111111111111",
+      "file_id": "a1000000-0000-4000-8000-000000000001",
+      "filename": "vulnerable.py",
+      "language": "python",
+      "source": "bandit",
+      "rule_id": "B403",
+      "title": "Deserialization with pickle",
+      "message": "Consider possible security implications associated with pickle module.",
+      "explanation": "pickle.loads() can execute arbitrary code embedded in the serialized payload; it is unsafe for untrusted data.",
+      "remediation": "Use a data-only format such as JSON, or verify an authenticated signature before deserializing and never unpickle untrusted bytes.",
+      "cwe": "CWE-502",
+      "severity": "medium",
+      "confidence": "high",
+      "start_line": 32,
+      "end_line": 32,
+      "start_col": 12,
+      "end_col": 29,
+      "evidence": "    return pickle.loads(blob)",
+      "metadata": {
+        "test_id": "B403",
+        "test_name": "blacklist",
+        "issue_severity": "MEDIUM",
+        "issue_confidence": "HIGH"
+      }
+    },
+    {
+      "id": "d1000000-0000-4000-8000-000000000009",
+      "scan_id": "11111111-1111-4111-8111-111111111111",
+      "file_id": "a1000000-0000-4000-8000-000000000001",
+      "filename": "vulnerable.py",
+      "language": "python",
+      "source": "bandit",
+      "rule_id": "B105",
+      "title": "Hardcoded password string",
+      "message": "Possible hardcoded password: 'demo-only-hardcoded-password'",
+      "explanation": "Embedding credentials in source code exposes them to anyone who can read the code or repository history.",
+      "remediation": "Load secrets from environment variables or a secret manager, and rotate any credential that was committed.",
+      "cwe": "CWE-798",
+      "severity": "low",
+      "confidence": "medium",
+      "start_line": 11,
+      "end_line": 11,
+      "start_col": 1,
+      "end_col": 47,
+      "evidence": "admin_password = \"demo-only-hardcoded-password\"",
+      "metadata": {
+        "test_id": "B105",
+        "test_name": "hardcoded_password_string",
+        "issue_severity": "LOW",
+        "issue_confidence": "MEDIUM"
+      }
+    }
+  ],
+  "functions": [
+    {
+      "id": "c1000000-0000-4000-8000-000000000001",
+      "scan_id": "11111111-1111-4111-8111-111111111111",
+      "file_id": "a1000000-0000-4000-8000-000000000003",
+      "filename": "buffer.c",
+      "function_name": "copy_name",
+      "start_line": 8,
+      "end_line": 10,
+      "status": "scored",
+      "risk_probability": 0.524,
+      "risk_band": "medium",
+      "top_nodes": [
+        {
+          "node_id": "n_call_strcpy",
+          "attention": 0.742,
+          "kind": "call",
+          "text": "strcpy(dst, src);",
+          "start_line": 9,
+          "end_line": 9
+        },
+        {
+          "node_id": "n_entry",
+          "attention": 0.128,
+          "kind": "entry",
+          "text": "ENTRY copy_name",
+          "start_line": 8,
+          "end_line": 8
+        }
+      ],
+      "diagnostics": [],
+      "model_version": "cag-gnn-v1"
+    },
+    {
+      "id": "c1000000-0000-4000-8000-000000000002",
+      "scan_id": "11111111-1111-4111-8111-111111111111",
+      "file_id": "a1000000-0000-4000-8000-000000000003",
+      "filename": "buffer.c",
+      "function_name": "format_path",
+      "start_line": 16,
+      "end_line": 18,
+      "status": "scored",
+      "risk_probability": 0.612,
+      "risk_band": "medium",
+      "top_nodes": [
+        {
+          "node_id": "n_call_sprintf",
+          "attention": 0.683,
+          "kind": "call",
+          "text": "sprintf(out, \"%s/%s\", dir, name);",
+          "start_line": 17,
+          "end_line": 17
+        },
+        {
+          "node_id": "n_entry",
+          "attention": 0.154,
+          "kind": "entry",
+          "text": "ENTRY format_path",
+          "start_line": 16,
+          "end_line": 16
+        }
+      ],
+      "diagnostics": [],
+      "model_version": "cag-gnn-v1"
+    },
+    {
+      "id": "c1000000-0000-4000-8000-000000000004",
+      "scan_id": "11111111-1111-4111-8111-111111111111",
+      "file_id": "a1000000-0000-4000-8000-000000000004",
+      "filename": "safe.c",
+      "function_name": "count_down",
+      "start_line": 27,
+      "end_line": 34,
+      "status": "scored",
+      "risk_probability": 0.081,
+      "risk_band": "low",
+      "top_nodes": [
+        {
+          "node_id": "n_loop_while",
+          "attention": 0.421,
+          "kind": "loop",
+          "text": "while (start > 0)",
+          "start_line": 29,
+          "end_line": 29
+        },
+        {
+          "node_id": "n_entry",
+          "attention": 0.162,
+          "kind": "entry",
+          "text": "ENTRY count_down",
+          "start_line": 27,
+          "end_line": 27
+        },
+        {
+          "node_id": "n_return_steps",
+          "attention": 0.148,
+          "kind": "return",
+          "text": "return steps;",
+          "start_line": 33,
+          "end_line": 33
+        }
+      ],
+      "diagnostics": [],
+      "model_version": "cag-gnn-v1"
+    },
+    {
+      "id": "c1000000-0000-4000-8000-000000000003",
+      "scan_id": "11111111-1111-4111-8111-111111111111",
+      "file_id": "a1000000-0000-4000-8000-000000000003",
+      "filename": "buffer.c",
+      "function_name": "classify_buffer",
+      "start_line": 30,
+      "end_line": 57,
+      "status": "scored",
+      "risk_probability": 0.8731,
+      "risk_band": "high",
+      "top_nodes": [
+        {
+          "node_id": "n_call_weight",
+          "attention": 0.132,
+          "kind": "call",
+          "text": "weight(c)",
+          "start_line": 37,
+          "end_line": 37
+        },
+        {
+          "node_id": "n_switch",
+          "attention": 0.119,
+          "kind": "switch",
+          "text": "switch (c)",
+          "start_line": 35,
+          "end_line": 35
+        },
+        {
+          "node_id": "n_if_high",
+          "attention": 0.108,
+          "kind": "if",
+          "text": "if (score > 4)",
+          "start_line": 50,
+          "end_line": 50
+        },
+        {
+          "node_id": "n_assign_score",
+          "attention": 0.096,
+          "kind": "assignment",
+          "text": "score = score + weight(c);",
+          "start_line": 37,
+          "end_line": 37
+        }
+      ],
+      "diagnostics": [],
+      "model_version": "cag-gnn-v1"
+    },
+    {
+      "id": "c1000000-0000-4000-8000-000000000005",
+      "scan_id": "11111111-1111-4111-8111-111111111111",
+      "file_id": "a1000000-0000-4000-8000-000000000003",
+      "filename": "buffer.c",
+      "function_name": "cleanup_example",
+      "start_line": 59,
+      "end_line": 66,
+      "status": "skipped",
+      "risk_probability": null,
+      "risk_band": null,
+      "top_nodes": [],
+      "diagnostics": [
+        {
+          "code": "UNSUPPORTED_CONSTRUCT",
+          "severity": "warning",
+          "stage": "cag",
+          "message": "Function skipped: unsupported construct goto is not supported by CAG v1.",
+          "file_id": "a1000000-0000-4000-8000-000000000003",
+          "filename": "buffer.c",
+          "function_name": "cleanup_example",
+          "details": {
+            "construct": "goto",
+            "line": 61
+          }
+        }
+      ],
+      "model_version": null
+    }
+  ],
+  "methodology": {
+    "graph_mode": "full",
+    "builder_version": "1.0.0",
+    "model_version": "cag-gnn-v1",
+    "model_card": {
+      "fixture": true,
+      "schema_version": "model-card-1",
+      "model_version": "cag-gnn-v1",
+      "title": "CodeGuardian AI CAG-GNN v1 — FIXTURE PLACEHOLDER (not real metrics)",
+      "summary": "Placeholder model card for W0 contract tests and frontend mocks. Every number below is deliberately fake and must never be presented as a measured result.",
+      "intended_use": "Research and demonstration of function-level security-defect risk scoring on C/C++ control-attention graphs inside CodeGuardian AI.",
+      "out_of_scope_use": "Do not use for vulnerability detection claims, CWE classification, exploitability proof, compliance decisions, or any production security decision.",
+      "dataset": {
+        "name": "FIXTURE — synthetic placeholder dataset",
+        "source": "Not a real dataset; placeholder only",
+        "license": "Not applicable (fixture)",
+        "label_definition": "Placeholder binary label indicating whether a function contains a security defect.",
+        "caveat": "Placeholder counts and provenance; W6 replaces this card with real, verified dataset details.",
+        "counts": {
+          "raw": 1000,
+          "deduped": 900,
+          "eligible": 800,
+          "skipped": 100,
+          "train": 560,
+          "validation": 120,
+          "test": 120
+        }
+      },
+      "graph": {
+        "mode": "full",
+        "builder_version": "1.0.0",
+        "node_kinds": [
+          "entry",
+          "exit",
+          "declaration",
+          "assignment",
+          "call",
+          "if",
+          "loop",
+          "switch",
+          "return",
+          "jump",
+          "block-other",
+          "expression-other"
+        ],
+        "edge_types": [
+          "ast",
+          "cfg",
+          "control",
+          "data",
+          "dom",
+          "postdom"
+        ],
+        "caveat": "Placeholder graph description; W6 updates builder_version and caveats from the real CAG implementation."
+      },
+      "training": {
+        "seed": 42,
+        "epochs": 10,
+        "batch_size": 16,
+        "learning_rate": 0.001,
+        "parameters": 12345,
+        "hardware": "FIXTURE — CPU",
+        "selected_threshold": 0.5
+      },
+      "evaluation": {
+        "split": "test",
+        "metrics": {
+          "accuracy": 0.1234,
+          "precision": 0.2345,
+          "recall": 0.3456,
+          "f1": 0.2842,
+          "roc_auc": 0.4567,
+          "pr_auc": 0.3456,
+          "brier": 0.4567,
+          "confusion_matrix": {
+            "tn": 40,
+            "fp": 20,
+            "fn": 30,
+            "tp": 30
+          }
+        },
+        "baseline_majority": {
+          "accuracy": 0.5678,
+          "f1": 0.0
+        },
+        "ablation_ast_only": {
+          "accuracy": 0.1,
+          "f1": 0.2,
+          "roc_auc": 0.3
+        }
+      },
+      "limitations": [
+        "Only Python, JavaScript/TypeScript and C/C++ UTF-8 text files within the configured limits are analysed.",
+        "CAG risk scores are statistical signals, not proof that a vulnerability is exploitable.",
+        "Findings depend on the bundled Bandit and Semgrep rules, which can miss issues or produce false positives.",
+        "W0 fixture: all metrics, counts and training details are invented placeholders."
+      ],
+      "citation": {
+        "paper": "Devign: Effective Vulnerability Identification by Learning Comprehensive Program Semantics via Graph Neural Networks",
+        "doi": "10.48550/arXiv.1909.03496"
+      }
+    },
+    "statement": "SAST findings are line-level rule evidence produced by Bandit and Semgrep. CAG risk scores are function-level security-defect risk signals from the CAG GNN; they are not CWE classifications or proof of exploitability. Skipped functions are reported explicitly.",
+    "limitations": [
+      "Only Python, JavaScript/TypeScript and C/C++ UTF-8 text files within the configured limits are analysed.",
+      "CAG risk scores are statistical signals, not proof that a vulnerability is exploitable.",
+      "Findings depend on the bundled Bandit and Semgrep rules, which can miss issues or produce false positives.",
+      "This fixture model card contains deliberately fake placeholder numbers and must never be quoted as a measured result."
+    ]
+  }
+}

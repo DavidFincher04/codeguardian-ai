@@ -1,0 +1,186 @@
+{
+  "items": [
+    {
+      "id": "c1000000-0000-4000-8000-000000000001",
+      "scan_id": "11111111-1111-4111-8111-111111111111",
+      "file_id": "a1000000-0000-4000-8000-000000000003",
+      "filename": "buffer.c",
+      "function_name": "copy_name",
+      "start_line": 8,
+      "end_line": 10,
+      "status": "scored",
+      "risk_probability": 0.524,
+      "risk_band": "medium",
+      "top_nodes": [
+        {
+          "node_id": "n_call_strcpy",
+          "attention": 0.742,
+          "kind": "call",
+          "text": "strcpy(dst, src);",
+          "start_line": 9,
+          "end_line": 9
+        },
+        {
+          "node_id": "n_entry",
+          "attention": 0.128,
+          "kind": "entry",
+          "text": "ENTRY copy_name",
+          "start_line": 8,
+          "end_line": 8
+        }
+      ],
+      "diagnostics": [],
+      "model_version": "cag-gnn-v1"
+    },
+    {
+      "id": "c1000000-0000-4000-8000-000000000002",
+      "scan_id": "11111111-1111-4111-8111-111111111111",
+      "file_id": "a1000000-0000-4000-8000-000000000003",
+      "filename": "buffer.c",
+      "function_name": "format_path",
+      "start_line": 16,
+      "end_line": 18,
+      "status": "scored",
+      "risk_probability": 0.612,
+      "risk_band": "medium",
+      "top_nodes": [
+        {
+          "node_id": "n_call_sprintf",
+          "attention": 0.683,
+          "kind": "call",
+          "text": "sprintf(out, \"%s/%s\", dir, name);",
+          "start_line": 17,
+          "end_line": 17
+        },
+        {
+          "node_id": "n_entry",
+          "attention": 0.154,
+          "kind": "entry",
+          "text": "ENTRY format_path",
+          "start_line": 16,
+          "end_line": 16
+        }
+      ],
+      "diagnostics": [],
+      "model_version": "cag-gnn-v1"
+    },
+    {
+      "id": "c1000000-0000-4000-8000-000000000004",
+      "scan_id": "11111111-1111-4111-8111-111111111111",
+      "file_id": "a1000000-0000-4000-8000-000000000004",
+      "filename": "safe.c",
+      "function_name": "count_down",
+      "start_line": 27,
+      "end_line": 34,
+      "status": "scored",
+      "risk_probability": 0.081,
+      "risk_band": "low",
+      "top_nodes": [
+        {
+          "node_id": "n_loop_while",
+          "attention": 0.421,
+          "kind": "loop",
+          "text": "while (start > 0)",
+          "start_line": 29,
+          "end_line": 29
+        },
+        {
+          "node_id": "n_entry",
+          "attention": 0.162,
+          "kind": "entry",
+          "text": "ENTRY count_down",
+          "start_line": 27,
+          "end_line": 27
+        },
+        {
+          "node_id": "n_return_steps",
+          "attention": 0.148,
+          "kind": "return",
+          "text": "return steps;",
+          "start_line": 33,
+          "end_line": 33
+        }
+      ],
+      "diagnostics": [],
+      "model_version": "cag-gnn-v1"
+    },
+    {
+      "id": "c1000000-0000-4000-8000-000000000003",
+      "scan_id": "11111111-1111-4111-8111-111111111111",
+      "file_id": "a1000000-0000-4000-8000-000000000003",
+      "filename": "buffer.c",
+      "function_name": "classify_buffer",
+      "start_line": 30,
+      "end_line": 57,
+      "status": "scored",
+      "risk_probability": 0.8731,
+      "risk_band": "high",
+      "top_nodes": [
+        {
+          "node_id": "n_call_weight",
+          "attention": 0.132,
+          "kind": "call",
+          "text": "weight(c)",
+          "start_line": 37,
+          "end_line": 37
+        },
+        {
+          "node_id": "n_switch",
+          "attention": 0.119,
+          "kind": "switch",
+          "text": "switch (c)",
+          "start_line": 35,
+          "end_line": 35
+        },
+        {
+          "node_id": "n_if_high",
+          "attention": 0.108,
+          "kind": "if",
+          "text": "if (score > 4)",
+          "start_line": 50,
+          "end_line": 50
+        },
+        {
+          "node_id": "n_assign_score",
+          "attention": 0.096,
+          "kind": "assignment",
+          "text": "score = score + weight(c);",
+          "start_line": 37,
+          "end_line": 37
+        }
+      ],
+      "diagnostics": [],
+      "model_version": "cag-gnn-v1"
+    },
+    {
+      "id": "c1000000-0000-4000-8000-000000000005",
+      "scan_id": "11111111-1111-4111-8111-111111111111",
+      "file_id": "a1000000-0000-4000-8000-000000000003",
+      "filename": "buffer.c",
+      "function_name": "cleanup_example",
+      "start_line": 59,
+      "end_line": 66,
+      "status": "skipped",
+      "risk_probability": null,
+      "risk_band": null,
+      "top_nodes": [],
+      "diagnostics": [
+        {
+          "code": "UNSUPPORTED_CONSTRUCT",
+          "severity": "warning",
+          "stage": "cag",
+          "message": "Function skipped: unsupported construct goto is not supported by CAG v1.",
+          "file_id": "a1000000-0000-4000-8000-000000000003",
+          "filename": "buffer.c",
+          "function_name": "cleanup_example",
+          "details": {
+            "construct": "goto",
+            "line": 61
+          }
+        }
+      ],
+      "model_version": null
+    }
+  ],
+  "total": 5
+}

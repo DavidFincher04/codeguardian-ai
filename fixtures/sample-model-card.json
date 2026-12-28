@@ -1,0 +1,98 @@
+{
+  "fixture": true,
+  "schema_version": "model-card-1",
+  "model_version": "cag-gnn-v1",
+  "title": "CodeGuardian AI CAG-GNN v1 — FIXTURE PLACEHOLDER (not real metrics)",
+  "summary": "Placeholder model card for W0 contract tests and frontend mocks. Every number below is deliberately fake and must never be presented as a measured result.",
+  "intended_use": "Research and demonstration of function-level security-defect risk scoring on C/C++ control-attention graphs inside CodeGuardian AI.",
+  "out_of_scope_use": "Do not use for vulnerability detection claims, CWE classification, exploitability proof, compliance decisions, or any production security decision.",
+  "dataset": {
+    "name": "FIXTURE — synthetic placeholder dataset",
+    "source": "Not a real dataset; placeholder only",
+    "license": "Not applicable (fixture)",
+    "label_definition": "Placeholder binary label indicating whether a function contains a security defect.",
+    "caveat": "Placeholder counts and provenance; W6 replaces this card with real, verified dataset details.",
+    "counts": {
+      "raw": 1000,
+      "deduped": 900,
+      "eligible": 800,
+      "skipped": 100,
+      "train": 560,
+      "validation": 120,
+      "test": 120
+    }
+  },
+  "graph": {
+    "mode": "full",
+    "builder_version": "1.0.0",
+    "node_kinds": [
+      "entry",
+      "exit",
+      "declaration",
+      "assignment",
+      "call",
+      "if",
+      "loop",
+      "switch",
+      "return",
+      "jump",
+      "block-other",
+      "expression-other"
+    ],
+    "edge_types": [
+      "ast",
+      "cfg",
+      "control",
+      "data",
+      "dom",
+      "postdom"
+    ],
+    "caveat": "Placeholder graph description; W6 updates builder_version and caveats from the real CAG implementation."
+  },
+  "training": {
+    "seed": 42,
+    "epochs": 10,
+    "batch_size": 16,
+    "learning_rate": 0.001,
+    "parameters": 12345,
+    "hardware": "FIXTURE — CPU",
+    "selected_threshold": 0.5
+  },
+  "evaluation": {
+    "split": "test",
+    "metrics": {
+      "accuracy": 0.1234,
+      "precision": 0.2345,
+      "recall": 0.3456,
+      "f1": 0.2842,
+      "roc_auc": 0.4567,
+      "pr_auc": 0.3456,
+      "brier": 0.4567,
+      "confusion_matrix": {
+        "tn": 40,
+        "fp": 20,
+        "fn": 30,
+        "tp": 30
+      }
+    },
+    "baseline_majority": {
+      "accuracy": 0.5678,
+      "f1": 0.0
+    },
+    "ablation_ast_only": {
+      "accuracy": 0.1,
+      "f1": 0.2,
+      "roc_auc": 0.3
+    }
+  },
+  "limitations": [
+    "Only Python, JavaScript/TypeScript and C/C++ UTF-8 text files within the configured limits are analysed.",
+    "CAG risk scores are statistical signals, not proof that a vulnerability is exploitable.",
+    "Findings depend on the bundled Bandit and Semgrep rules, which can miss issues or produce false positives.",
+    "W0 fixture: all metrics, counts and training details are invented placeholders."
+  ],
+  "citation": {
+    "paper": "Devign: Effective Vulnerability Identification by Learning Comprehensive Program Semantics via Graph Neural Networks",
+    "doi": "10.48550/arXiv.1909.03496"
+  }
+}

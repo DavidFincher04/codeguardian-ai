@@ -1,0 +1,4 @@
+# External SAST tools — installed in the Linux/Docker runtime (and locally where supported).
+# Not imported by the backend application at import time; invoked as fixed-argument subprocesses.
+bandit>=1.8,<2.0
+semgrep>=1.95,<2.0
