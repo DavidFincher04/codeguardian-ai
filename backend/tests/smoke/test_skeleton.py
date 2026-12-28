@@ -179,10 +179,6 @@ def test_error_envelope_helper_matches_contract_shape() -> None:
 @pytest.mark.parametrize(
     ("method", "path"),
     [
-        ("POST", "/api/v1/auth/register"),
-        ("POST", "/api/v1/auth/login"),
-        ("POST", "/api/v1/auth/logout"),
-        ("GET", "/api/v1/auth/me"),
         ("POST", "/api/v1/scans"),
         ("GET", "/api/v1/scans"),
         ("GET", f"/api/v1/scans/{SCAN_ID}"),
@@ -205,6 +201,25 @@ def test_placeholder_routes_return_501_not_implemented_envelope(
         response, 501, PLACEHOLDER_CODE, PLACEHOLDER_MESSAGE
     )
     assert body["error"]["details"] is None
+
+
+def test_auth_routes_are_implemented_not_placeholders() -> None:
+    """W2 replaced the four auth 501 placeholders with real routes."""
+    client = TestClient(create_app())
+
+    for path in ("/api/v1/auth/register", "/api/v1/auth/login"):
+        response = client.post(path, json={})
+        assert response.status_code == 422, path
+        assert response.json()["error"]["code"] == "VALIDATION_ERROR", path
+
+    anonymous_me = client.get("/api/v1/auth/me")
+    assert anonymous_me.status_code == 401
+    assert anonymous_me.json()["error"]["code"] == "UNAUTHENTICATED"
+    assert anonymous_me.json()["error"]["message"] == "Authentication required"
+
+    anonymous_logout = client.post("/api/v1/auth/logout")
+    assert anonymous_logout.status_code == 401
+    assert anonymous_logout.json()["error"]["code"] == "UNAUTHENTICATED"
 
 
 def test_method_not_allowed_uses_error_envelope() -> None:
