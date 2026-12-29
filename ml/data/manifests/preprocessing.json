@@ -1,0 +1,149 @@
+{
+  "schema_version": 1,
+  "seed": 42,
+  "raw_file": "ml/data/raw/function.json",
+  "graph_builder": {
+    "module": "app.analysis.cag.analyze_cpp_files",
+    "mode": "full",
+    "builder_version": "1.0.0",
+    "language": "c"
+  },
+  "normalization": "C/C++ comments stripped (string/char literals preserved), all whitespace collapsed to single spaces",
+  "caps": {
+    "total": 6000,
+    "train": 4200,
+    "validation": 900,
+    "test": 900
+  },
+  "counts": {
+    "raw": 27318,
+    "deduped": 27213,
+    "eligible": 6000,
+    "skipped": 21213,
+    "train": 4200,
+    "validation": 900,
+    "test": 900
+  },
+  "stages": {
+    "raw_records": 27318,
+    "exact_duplicates_dropped": 60,
+    "normalized_duplicates_dropped": 3,
+    "conflicting_label_groups_dropped": 21,
+    "conflicting_label_records_dropped": 42,
+    "deduped_records": 27213,
+    "eligible_available_before_cap": 17564,
+    "eligible_available_by_split": {
+      "train": 12688,
+      "test": 2449,
+      "validation": 2427
+    },
+    "eligible_available_after_cap_by_split": {
+      "train": 4200,
+      "validation": 900,
+      "test": 900
+    },
+    "skipped_total": 21213,
+    "skipped_by_reason": {
+      "CAP": 11564,
+      "NODE_LIMIT": 26,
+      "PARSE_FAILED": 5745,
+      "UNSUPPORTED_CONSTRUCT": 3878
+    },
+    "skipped_by_split_and_reason": {
+      "train": {
+        "CAP": 8488,
+        "NODE_LIMIT": 13,
+        "PARSE_FAILED": 3819,
+        "UNSUPPORTED_CONSTRUCT": 2530
+      },
+      "validation": {
+        "CAP": 1527,
+        "NODE_LIMIT": 7,
+        "PARSE_FAILED": 994,
+        "UNSUPPORTED_CONSTRUCT": 653
+      },
+      "test": {
+        "CAP": 1549,
+        "NODE_LIMIT": 6,
+        "PARSE_FAILED": 932,
+        "UNSUPPORTED_CONSTRUCT": 695
+      }
+    },
+    "multi_ok_entries_first_graph_used": 0
+  },
+  "splits": {
+    "train": {
+      "records": 4200,
+      "positives": 1858,
+      "negatives": 2342,
+      "positive_rate": 0.442381,
+      "groups": 2076,
+      "projects": {
+        "FFmpeg": 1373,
+        "qemu": 2827
+      },
+      "avg_nodes": 21.056,
+      "avg_edges": 101.974
+    },
+    "validation": {
+      "records": 900,
+      "positives": 388,
+      "negatives": 512,
+      "positive_rate": 0.431111,
+      "groups": 851,
+      "projects": {
+        "FFmpeg": 318,
+        "qemu": 582
+      },
+      "avg_nodes": 26.663,
+      "avg_edges": 135.106
+    },
+    "test": {
+      "records": 900,
+      "positives": 397,
+      "negatives": 503,
+      "positive_rate": 0.441111,
+      "groups": 851,
+      "projects": {
+        "FFmpeg": 317,
+        "qemu": 583
+      },
+      "avg_nodes": 26.632,
+      "avg_edges": 134.619
+    }
+  },
+  "leakage_checks": {
+    "normalized_hash_overlap": {
+      "train_vs_validation": 0,
+      "train_vs_test": 0,
+      "validation_vs_test": 0
+    },
+    "raw_hash_overlap": {
+      "train_vs_validation": 0,
+      "train_vs_test": 0,
+      "validation_vs_test": 0
+    },
+    "group_overlap": {
+      "train_vs_validation": 0,
+      "train_vs_test": 0,
+      "validation_vs_test": 0
+    },
+    "within_split_duplicate_hashes": {
+      "train": 0,
+      "validation": 0,
+      "test": 0
+    },
+    "passed": true
+  },
+  "dataset_paths": {
+    "train": "ml/data/processed/splits/train.jsonl",
+    "validation": "ml/data/processed/splits/validation.jsonl",
+    "test": "ml/data/processed/splits/test.jsonl"
+  },
+  "split_manifest_paths": {
+    "train": "ml/data/manifests/splits/train.json",
+    "validation": "ml/data/manifests/splits/validation.json",
+    "test": "ml/data/manifests/splits/test.json"
+  },
+  "duration_seconds": 119.94
+}

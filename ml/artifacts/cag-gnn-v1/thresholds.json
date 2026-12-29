@@ -1,0 +1,5 @@
+{
+  "low_max": 0.01,
+  "high_min": 0.09,
+  "selected_on": "validation"
+}

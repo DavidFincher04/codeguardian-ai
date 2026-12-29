@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "name": "Devign / CodeXGLUE defect-detection dataset",
+  "description": "C/C++ functions from FFmpeg and QEMU with binary security-defect labels; official CodeXGLUE Defect-detection data (Devign).",
+  "source_page": "https://github.com/microsoft/CodeXGLUE/tree/main/Code-Code/Defect-detection",
+  "download_url": "https://drive.google.com/uc?id=1x6hoF7G-tSYxg8AFybggypLZgMGDNHfF&export=download",
+  "mirror_url": "https://huggingface.co/datasets/google/code_x_glue_cc_defect_detection",
+  "citation": "Zhou et al., Devign: Effective Vulnerability Identification by Learning Comprehensive Program Semantics via Graph Neural Networks, NeurIPS 2019 (arXiv:1909.03496)",
+  "license": "MIT (Microsoft CodeXGLUE repository)",
+  "license_notes": "The official CodeXGLUE repository (including the Defect-detection dataset download instructions) is distributed under the MIT License (Copyright Microsoft Corporation). The Hugging Face mirror metadata tags the dataset as 'c-uda' (custom, not further specified), so provenance is documented and raw data is not redistributed in this repository.",
+  "raw_file": "ml/data/raw/function.json",
+  "bytes": 61532917,
+  "sha256": "0a3b2d561dc6280e53795886ede727d0045c016d083905ba3e9ce384a7eab246",
+  "access_date": "2026-12-28",
+  "fields": [
+    "project",
+    "commit_id",
+    "target",
+    "func"
+  ],
+  "summary": {
+    "record_count": 27318,
+    "positive_count": 12460,
+    "negative_count": 14858,
+    "projects": {
+      "FFmpeg": 9769,
+      "qemu": 17549
+    },
+    "group_count_project_commit": 12316
+  },
+  "practice": "Raw data stays untracked under ml/data/raw (git-ignored); only download/preprocess scripts, split manifests and derived metrics are committed."
+}

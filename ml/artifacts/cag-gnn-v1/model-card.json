@@ -1,0 +1,99 @@
+{
+  "schema_version": "model-card-1",
+  "model_version": "cag-gnn-v1",
+  "title": "CodeGuardian AI CAG-GNN v1 — function-level security-defect risk scorer",
+  "summary": "Pure-PyTorch relation-aware graph neural network over statement-level control-attention graphs (CAG) built from C/C++ functions. It outputs a calibrated-style risk probability and node attention weights for security-defect risk; it is a research prototype trained on the Devign (CodeXGLUE) dataset and is not a per-CWE detector or proof of exploitability.",
+  "intended_use": "Research and demonstration of function-level security-defect risk scoring on C/C++ CAG graphs inside CodeGuardian AI, to help prioritise manual review alongside static-analysis findings.",
+  "out_of_scope_use": "Not for vulnerability detection claims, CWE classification, exploitability proof, automated blocking, compliance or any production security decision.",
+  "dataset": {
+    "name": "Devign / CodeXGLUE defect-detection dataset (C/C++ functions from FFmpeg and QEMU)",
+    "source": "https://github.com/microsoft/CodeXGLUE/tree/main/Code-Code/Defect-detection (Google Drive download; mirror https://huggingface.co/datasets/google/code_x_glue_cc_defect_detection; accessed 2026-12-28)",
+    "license": "MIT (Microsoft CodeXGLUE repository); Hugging Face mirror metadata lists 'c-uda'. Raw data is not redistributed in this repository.",
+    "label_definition": "Binary function-level label from Devign: 1 = function has a security defect (target=1), 0 = no security defect. Labels are not mapped to specific CWEs.",
+    "caveat": "Synthetic crowd/commit-derived labels from FFmpeg and QEMU, imbalanced and dominated by a few large commit groups; only functions that parse and build a CAG in full mode are eligible. Metrics are measured on a held-out grouped test split and must not be read as real-world vulnerability detection accuracy.",
+    "counts": {
+      "raw": 27318,
+      "deduped": 27213,
+      "eligible": 6000,
+      "skipped": 21213,
+      "train": 4200,
+      "validation": 900,
+      "test": 900
+    }
+  },
+  "graph": {
+    "mode": "full",
+    "builder_version": "1.0.0",
+    "node_kinds": [
+      "entry",
+      "exit",
+      "declaration",
+      "assignment",
+      "call",
+      "if",
+      "loop",
+      "switch",
+      "return",
+      "jump",
+      "block-other",
+      "expression-other"
+    ],
+    "edge_types": [
+      "ast",
+      "cfg",
+      "control",
+      "data",
+      "dom",
+      "postdom"
+    ],
+    "caveat": "Statement-level CAG-inspired graph with 12 node kinds and 6 directed edge families (ast, cfg, control, data, dom, postdom). It approximates the Devign/CAG program semantics with a supported C subset; unsupported constructs are skipped and pointer/field/array data flow is conservatively omitted."
+  },
+  "training": {
+    "seed": 42,
+    "epochs": 12,
+    "batch_size": 32,
+    "learning_rate": 0.0005,
+    "parameters": 242114,
+    "hardware": "CPU (AMD64, 1 torch threads), torch 2.16.0+cpu",
+    "selected_threshold": 0.09
+  },
+  "evaluation": {
+    "split": "test",
+    "metrics": {
+      "accuracy": 0.4422,
+      "precision": 0.4416,
+      "recall": 1.0,
+      "f1": 0.6127,
+      "roc_auc": 0.5311,
+      "pr_auc": 0.4707,
+      "brier": 0.2633,
+      "confusion_matrix": {
+        "tn": 1,
+        "fp": 502,
+        "fn": 0,
+        "tp": 397
+      }
+    },
+    "baseline_majority": {
+      "accuracy": 0.5589,
+      "f1": 0.0
+    },
+    "ablation_ast_only": {
+      "accuracy": 0.4411,
+      "f1": 0.6122,
+      "roc_auc": 0.4901
+    }
+  },
+  "limitations": [
+    "Trained on the public Devign (CodeXGLUE) dataset (FFmpeg and QEMU C/C++ functions); labels are function-level security-defect labels without CWE granularity and may contain noise.",
+    "Only C/C++ functions that parse and build a CAG graph in full mode are eligible; parse failures, unsupported constructs and oversized functions are skipped (see preprocessing manifest).",
+    "Splits are grouped by (project, commit_id) with a fixed seed and capped at 6,000 functions; measured performance describes this dataset slice, not arbitrary real-world C/C++ code.",
+    "CAG risk scores are statistical signals for prioritisation alongside static analysis; they are not proof that a vulnerability exists or is exploitable, and must not be used as the sole basis for security decisions.",
+    "The model uses a compact pure-PyTorch implementation (token/kind embeddings, two relation-aware GIN layers, attention pooling) with no pretrained code model or LLM; Graph mode is 'full' but omits pointer/field/array data flow.",
+    "Threshold bands were selected on the validation split only; the test split was evaluated once and no test-set tuning was performed."
+  ],
+  "citation": {
+    "paper": "Devign: Effective Vulnerability Identification by Learning Comprehensive Program Semantics via Graph Neural Networks",
+    "doi": "10.48550/arXiv.1909.03496"
+  }
+}
