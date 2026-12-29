@@ -180,14 +180,27 @@ def test_error_envelope_helper_matches_contract_shape() -> None:
     }
 
 
+def test_scan_routes_are_implemented_not_placeholders() -> None:
+    """W3 replaced the five scan 501 placeholders with real routes."""
+    client = TestClient(create_app())
+    scan_path = f"/api/v1/scans/{SCAN_ID}"
+
+    # Anonymous requests reach the real auth guard instead of the W0 placeholder.
+    for method, path in (
+        ("POST", "/api/v1/scans"),
+        ("GET", "/api/v1/scans"),
+        ("GET", scan_path),
+        ("DELETE", scan_path),
+        ("GET", f"{scan_path}/files"),
+    ):
+        response = client.request(method, path)
+        assert response.status_code == 401, (method, path)
+        assert response.json()["error"]["code"] == "UNAUTHENTICATED", (method, path)
+
+
 @pytest.mark.parametrize(
     ("method", "path"),
     [
-        ("POST", "/api/v1/scans"),
-        ("GET", "/api/v1/scans"),
-        ("GET", f"/api/v1/scans/{SCAN_ID}"),
-        ("DELETE", f"/api/v1/scans/{SCAN_ID}"),
-        ("GET", f"/api/v1/scans/{SCAN_ID}/files"),
         ("GET", f"/api/v1/scans/{SCAN_ID}/findings"),
         ("GET", f"/api/v1/scans/{SCAN_ID}/functions"),
         ("GET", f"/api/v1/scans/{SCAN_ID}/functions/function-1/graph"),
@@ -762,7 +775,7 @@ def test_orm_models_expose_contract_tables_columns_and_enums() -> None:
     } <= index_names
 
 
-def test_analysis_facades_are_real_and_ml_stub_reports_unavailable(
+def test_analysis_facades_are_real_and_empty_artifact_reports_unavailable(
     tmp_path: Path,
 ) -> None:
     # W4 replaced the SAST stub: no files means no tools are invoked at all.
@@ -775,7 +788,7 @@ def test_analysis_facades_are_real_and_ml_stub_reports_unavailable(
     # W5 replaced the CAG stub with a real (empty-input) builder.
     assert analyze_cpp_files([]) == []
 
-    # W6 has not merged yet, so the ML scorer is still the W0 stub.
+    # W6's scorer loads a real artifact; an empty directory is still unavailable.
     with pytest.raises(ModelUnavailable):
         load_scorer(tmp_path)
     status = artifact_status(tmp_path)
@@ -783,18 +796,16 @@ def test_analysis_facades_are_real_and_ml_stub_reports_unavailable(
     assert status.model_version is None
 
 
-def test_worker_stubs_are_safe_noops() -> None:
+def test_worker_module_is_implemented_not_a_stub() -> None:
+    """W3 replaced the worker stubs with the real in-process queue/thread."""
     assert worker_module.worker_status() == {
         "running": False,
         "queue_depth": 0,
         "active_scan_id": None,
     }
-    assert worker_module.mark_stale_scans_failed() == 0
-    assert worker_module.start_worker() is None
-    assert worker_module.enqueue_scan(SCAN_ID) is None
-    assert worker_module.stop_worker() is None
-    assert worker_module.worker_status() == {
-        "running": False,
-        "queue_depth": 0,
-        "active_scan_id": None,
-    }
+    worker_module.start_worker()
+    try:
+        assert worker_module.worker_status()["running"] is True
+    finally:
+        worker_module.stop_worker()
+    assert worker_module.worker_status()["running"] is False

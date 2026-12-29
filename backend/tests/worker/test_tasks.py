@@ -306,27 +306,37 @@ def test_real_pipeline_with_fixture_project(
     assert any(fn.graph is not None for fn in functions)
 
     summary = row.summary
+    assert row.model_version == "cag-gnn-v1"
     assert summary["files_scanned"] == len(files)
     assert summary["files_total"] == len(files)
     assert summary["findings_total"] == len(findings)
     assert summary["functions_total"] == len(functions)
-    assert summary["functions_scored"] == 0
-    assert summary["functions_skipped"] == sum(
-        1 for fn in functions if fn.status == FunctionStatus.skipped
-    )
+    scored = [fn for fn in functions if fn.status == FunctionStatus.scored]
+    skipped = [fn for fn in functions if fn.status == FunctionStatus.skipped]
+    assert len(scored) == 8
+    assert len(skipped) == 1
+    assert summary["functions_scored"] == len(scored)
+    assert summary["functions_skipped"] == len(skipped)
     assert summary["graph_mode"] == "full"
     codes = {diag["code"] for diag in summary["diagnostics"]}
-    assert "MODEL_UNAVAILABLE" in codes
-    assert any(
-        diag["code"] == "MODEL_UNAVAILABLE" and diag["stage"] == "scoring"
-        for diag in summary["diagnostics"]
-    )
+    assert "MODEL_UNAVAILABLE" not in codes
+    # The fixture's `goto` construct is reported honestly, not hidden.
+    assert "UNSUPPORTED_CONSTRUCT" in codes
 
-    scored_or_pending = [fn for fn in functions if fn.graph is not None]
-    for fn in scored_or_pending:
-        for node in fn.graph["nodes"]:
-            assert node["attention"] is None
-        assert fn.status == FunctionStatus.skipped
+    for fn in scored:
+        assert fn.graph is not None
+        assert fn.risk_probability is not None
+        assert 0.0 <= fn.risk_probability <= 1.0
+        assert fn.risk_band in {RiskBand.low, RiskBand.medium, RiskBand.high}
+        assert fn.model_version == "cag-gnn-v1"
+        assert fn.top_nodes
+        assert any(node["attention"] is not None for node in fn.graph["nodes"])
+
+    for fn in skipped:
+        assert fn.graph is None
+        assert fn.risk_band is None
+        assert fn.risk_probability is None
+        assert fn.model_version is None
         assert fn.top_nodes == []
 
     assert len(recorded) == 1
