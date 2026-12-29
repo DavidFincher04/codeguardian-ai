@@ -153,6 +153,18 @@ def _dedupe_diagnostics(items: Sequence[dict[str, Any]]) -> list[dict[str, Any]]
     return result
 
 
+def normalize_diagnostics(raw: Any) -> list[dict[str, Any]]:
+    """Normalize a raw list of diagnostics into canonical dictionaries."""
+    if not isinstance(raw, Sequence) or isinstance(raw, (str, bytes)):
+        return []
+    items: list[dict[str, Any]] = []
+    for item in raw:
+        normalized = _normalize_diagnostic(item)
+        if normalized is not None:
+            items.append(normalized)
+    return _dedupe_diagnostics(items)
+
+
 def empty_summary(*, graph_mode: Any = CAG_DEFAULT_MODE) -> dict[str, Any]:
     """Return a complete zero-filled ``ScanSummary`` dictionary."""
     return {
@@ -274,13 +286,7 @@ def normalize_summary(
             raw.get("graph_mode"), _valid_graph_mode(default_mode)
         )
     raw_diags = raw.get("diagnostics")
-    if isinstance(raw_diags, Sequence) and not isinstance(raw_diags, (str, bytes)):
-        diags: list[dict[str, Any]] = []
-        for item in raw_diags:
-            normalized = _normalize_diagnostic(item)
-            if normalized is not None:
-                diags.append(normalized)
-        summary["diagnostics"] = _dedupe_diagnostics(diags)
+    summary["diagnostics"] = normalize_diagnostics(raw_diags)
     return summary
 
 
@@ -459,6 +465,7 @@ __all__ = [
     "determine_terminal_status",
     "empty_summary",
     "make_diagnostic",
+    "normalize_diagnostics",
     "normalize_summary",
     "top_cwes",
 ]
