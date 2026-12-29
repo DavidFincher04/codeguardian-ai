@@ -20,7 +20,7 @@ from sqlalchemy import String
 from app.analysis.cag import CAG_BUILDER_VERSION, CAG_SCHEMA_VERSION, analyze_cpp_files
 from app.analysis.ml import ModelUnavailable, artifact_status, load_scorer
 from app.analysis.sast import run_sast
-from app.main import PLACEHOLDER_CODE, PLACEHOLDER_MESSAGE, create_app, error_envelope
+from app.main import create_app, error_envelope
 from app.schemas import (
     AnalyticsSummary,
     EdgeType,
@@ -198,26 +198,26 @@ def test_scan_routes_are_implemented_not_placeholders() -> None:
         assert response.json()["error"]["code"] == "UNAUTHENTICATED", (method, path)
 
 
-@pytest.mark.parametrize(
-    ("method", "path"),
-    [
-        ("GET", f"/api/v1/scans/{SCAN_ID}/findings"),
-        ("GET", f"/api/v1/scans/{SCAN_ID}/functions"),
-        ("GET", f"/api/v1/scans/{SCAN_ID}/functions/function-1/graph"),
-        ("GET", f"/api/v1/scans/{SCAN_ID}/report"),
-        ("GET", "/api/v1/analytics/summary"),
-        ("GET", "/api/v1/meta/model-card"),
-    ],
-)
-def test_placeholder_routes_return_501_not_implemented_envelope(
-    method: str, path: str
-) -> None:
+def test_results_report_analytics_and_meta_routes_are_implemented() -> None:
+    """W7 replaced the final 501 placeholders with real routes."""
     client = TestClient(create_app())
-    response = client.request(method, path)
-    body = assert_error_envelope(
-        response, 501, PLACEHOLDER_CODE, PLACEHOLDER_MESSAGE
-    )
-    assert body["error"]["details"] is None
+    scan_path = f"/api/v1/scans/{SCAN_ID}"
+
+    for path in (
+        f"{scan_path}/findings",
+        f"{scan_path}/functions",
+        f"{scan_path}/functions/function-1/graph",
+        f"{scan_path}/report",
+        "/api/v1/analytics/summary",
+    ):
+        response = client.get(path)
+        assert response.status_code == 401, path
+        assert response.json()["error"]["code"] == "UNAUTHENTICATED", path
+
+    # The model card metadata is public by contract.
+    response = client.get("/api/v1/meta/model-card")
+    assert response.status_code == 200, response.text
+    assert "available" in response.json()
 
 
 def test_auth_routes_are_implemented_not_placeholders() -> None:
