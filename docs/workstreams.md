@@ -1,8 +1,8 @@
 # CodeGuardian AI — Component Workstreams & Integration Plan
 
-**Version:** v1.0 — parallel build edition
-**Date:** 27 December 2026
-**Companion plan:** `codeguardian-ai-cag-plan.md` (v0.4 — three-week prototype, zero budget).
+**Version:** v1.1 – W12 integration edition (2026-12-29). Change note: CCR dispositions and integration decisions (W2 405 code, optional test-only `TEST_DATABASE_URL`, W4 empty-input `run_sast`, W5 builder version, deferred W9 deep-link/filter requests, Docker Spaces cost caveat, W6 model-quality disclosure) are recorded in `docs/contracts/DECISIONS.md`; no endpoint, field, enum, table or manifest changed, and the frozen-path diff since `foundation-v0` is empty. W12 also records the free-CI workflow, Playwright E2E suite, bundle-split note and honest deployment limits.
+**Date:** 27 December 2026 (v1.0); 29 December 2026 (v1.1)
+**Companion plan:** `codeguardian-ai-cag-plan.md` (v0.4 – three-week prototype, zero budget).
 
 **What this document is for:** the companion plan defines *what* the prototype is and why. This document splits it into **13 workstreams (W0–W12)** that can each be given to a separate chat, built in a separate git worktree, and merged without one chat rewriting another chat's files. W0 lays the foundation and freezes the contracts; W1–W11 build the components in parallel; W12 is the final integration, end-to-end test and release chat.
 

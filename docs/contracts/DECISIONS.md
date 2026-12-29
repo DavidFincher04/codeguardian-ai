@@ -169,3 +169,67 @@ This is intentional and frozen in `app/schemas/auth.py`; W2 must not add constra
   W0 CAG stub exports placeholder `CAG_BUILDER_VERSION = "0.0.0"` until W5 implements it, as
   recorded in `docs/contracts/analyzers-and-ml.md`. The fixtures are illustrative, not output
   of the W0 stubs or of real analyzers.
+
+## W12 — CCR dispositions and integration decisions
+
+Decisions taken during W12 integration after reading every W0–W11 handoff. None of these
+changes a frozen JSON shape, endpoint, enum, table/column or manifest, so no Pydantic schema,
+TypeScript type, migration, fixture or package manifest was edited. The frozen-path diff
+against `foundation-v0` is empty.
+
+### CCR-W2-1 — HTTP 405 uses `VALIDATION_ERROR` (accepted)
+
+- W2 maps `405 Method Not Allowed` to `VALIDATION_ERROR` with `details: {"detail": "Method Not Allowed"}`
+  instead of adding a new stable code, so the W0 smoke test
+  `test_method_not_allowed_uses_error_envelope` keeps passing. The API contract's stable-code
+  list is unchanged. Clients can still distinguish a 405 by the HTTP status line.
+- Workaround/limitation: a 405 body alone is indistinguishable from a 422 by `code`; consumers
+  should branch on the HTTP status. Revisit only if a future API version adds
+  `METHOD_NOT_ALLOWED`.
+
+### CCR-W2-2 — optional `TEST_DATABASE_URL` setting (accepted, test-only)
+
+- `Settings.test_database_url` exists so the backend tests can discover the dedicated test
+  database without a second config path. It is unused by application code, is not listed in
+  `.env.example`, and is not part of the public runtime configuration. Documented as
+  test-only in the README environment table.
+
+### CCR-W4-1 — empty-input `run_sast([])` (accepted; smoke test updated)
+
+- `run_sast([])` returns `findings=[]`, `diagnostics=[]`, `tools={}`, `findings_capped=False`:
+  tools appear in `SastOutcome.tools` only when actually invoked, and no scan work runs
+  without supported files. This is the W4 contract reading in
+  `docs/contracts/analyzers-and-ml.md`.
+- The frozen W0 smoke test was updated in coordinator commit `86d72ea`
+  (`test_analysis_facades_are_real_and_empty_artifact_reports_unavailable`) to assert this
+  behaviour instead of the W0 stub's two `TOOL_MISSING` diagnostics.
+
+### CCR-W5-1 — `CAG_BUILDER_VERSION == "1.0.0"` (accepted; smoke test updated)
+
+- W5 exports the real builder version `"1.0.0"`, matching the contract and the fixtures. The
+  frozen W0 smoke test was updated in coordinator commit `d83594d` to assert `"1.0.0"` on
+  both the graph/model-card and the module constant.
+
+### W7 placeholder smoke cleanup (accepted; smoke test updated)
+
+- Commit `6ce164e` removed the six W7 routes from the W0
+  `test_placeholder_routes_return_501_not_implemented_envelope` list now that they return real
+  responses. No contract change.
+
+### Deferred requests (not contract changes)
+
+- **W9 findings deep link beyond the first 100 findings** — deferred. `?finding=<id>` falls
+  back to a `{limit: 100, offset: 0}` page; a finding outside that window shows "Finding not
+  available". A single-finding endpoint would be a new API contract and is left for the full
+  project. Impact: deep links to findings past the first 100 are not supported.
+- **W9 findings filter/pagination URL persistence** — deferred. Only `tab` and `finding` are
+  URL-persisted; filters and pagination are component-local. Matches the frozen W9
+  requirement; shareable filtered URLs are a full-project improvement.
+- **W1/W6 Docker Spaces on Hugging Face** — Docker Spaces on personal free accounts are paid
+  as of 2026-12-28 (see `docs/deploy-free.md`). Not a contract change: the zero-budget
+  fallback is local Docker Compose (or uvicorn + Postgres) with an optional Cloudflare Quick
+  Tunnel for a public URL. No paid plan is used or required.
+- **W6 model quality** — the held-out test metrics are near random (ROC-AUC 0.5311, accuracy
+  0.4422 below the 0.5589 majority baseline). Metrics are unchanged; UI, reports and docs
+  disclose this explicitly and present the CAG-GNN as a demonstration risk signal, not a
+  working vulnerability detector.

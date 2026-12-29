@@ -209,9 +209,12 @@ export function LandingPage() {
                 CAG-inspired and scores a function-level{" "}
                 <strong>security-defect risk</strong> over a statement-level
                 graph. It is not a CWE-level classifier and its risk score is
-                not proof that a vulnerability is exploitable. SAST findings
-                remain line-level rule evidence, and skipped functions are
-                always shown.
+                not proof that a vulnerability is exploitable. On its held-out
+                test split the bundled CAG-GNN v1 model performs near random
+                (ROC-AUC 0.53) and its accuracy is below the majority-class
+                baseline, so treat risk bands as a demonstration signal rather
+                than a working detector. SAST findings remain line-level rule
+                evidence, and skipped functions are always shown.
               </p>
             </div>
           </div>

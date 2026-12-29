@@ -1,0 +1,221 @@
+# CodeGuardian AI — Graduation Demo Script (5–8 minutes)
+
+- Release: `prototype-v0.1` (W12, 2026-12-29)
+- Audience: graduation committee / project evaluators
+- Goal: show a real, working three-layer prototype — SAST, CAG-inspired GNN, deterministic
+  results/reports — and state its limits honestly before anyone asks.
+- Before the demo: warm the running instance (open `/api/v1/health` and run one throwaway scan),
+  so cold start or first-tool startup does not eat demo time. Have `fixtures/sample-project/`
+  ready on the desktop, and a second browser profile or private window for the ownership check
+  if you plan to show it.
+
+> Replace each `[SCREENSHOT: ...]` line with the captured image after the demo run. Capture
+> screenshots with the real seeded/created data; do not mock UI states.
+
+---
+
+## 0. Opening — what it is (0:00–0:30)
+
+**Say:** "CodeGuardian AI is a zero-budget web platform that reviews source code in three
+layers: deterministic static analysis with Bandit and Semgrep, a CAG-inspired graph neural
+network over C/C++ functions, and deterministic results, reports and analytics. It runs as one
+Docker container with FastAPI, PostgreSQL and a React SPA, and uses no paid API, no LLM and
+never executes the submitted code."
+
+**Show:** landing page `/` and the health badge/claims, or the architecture diagram from
+`docs/architecture.md`.
+
+- Layer 1: SAST (Bandit for Python; 18 local Semgrep rules for JS/TS and C/C++).
+- Layer 2: CAG builder + `cag-gnn-v1` risk scorer for C/C++.
+- Layer 3: stored findings/functions/graphs → workspace, JSON/HTML report, analytics, model card.
+
+`[SCREENSHOT: landing page with three-layer overview]`
+
+---
+
+## 1. Register, dashboard and login (0:30–1:10)
+
+1. Open `/register`, create an account (`demo-<timestamp>@example.com`, any display name, strong
+   password). You land on `/app`.
+2. Point out the **empty dashboard state** and the "New scan" call to action.
+3. Click **Sign out**, then try to sign in with the wrong password — show the accessible error
+   alert ("Invalid email or password" style, no account enumeration, no stack trace).
+4. Sign in with the correct password and return to `/app`.
+
+**Say:** "Sessions use an `HttpOnly`, `SameSite=Lax` cookie signed with HS256; no token is stored
+in JavaScript or returned in JSON. Every scan is owned by the user who created it — another
+account receives a 404 on every scan URL and API route."
+
+`[SCREENSHOT: dashboard empty state]`
+`[SCREENSHOT: wrong-password error alert]`
+
+---
+
+## 2. Paste a Python snippet — SAST layer (1:10–2:20)
+
+1. Open **New scan → Paste code**. Keep `snippet.py` and paste a deliberately vulnerable
+   snippet (e.g. `subprocess.call(user_input, shell=True)`, `hashlib.md5(...)`, a hardcoded
+   password, or paste `fixtures/sample-project/vulnerable.py`).
+2. Submit. You land on `/app/scans/:id`. Show the status badge moving through the pipeline
+   (`detecting → sast → cag → scoring → summarizing → done`), then terminal `completed`.
+3. Open the **Findings** tab. Show the finding rows: severity badge, title, rule id, `file:line`,
+   CWE and source `bandit`.
+4. Open one finding. Show:
+   - the deterministic **explanation** and **remediation**,
+   - the **evidence** snippet,
+   - the read-only **CodeMirror viewer** jumping to and highlighting the reported lines,
+   - that any HTML in the source/evidence is rendered as text, not executed.
+
+**Say:** "Layer 1 is deterministic: Bandit runs with a fixed argv, no shell, a timeout and an
+allow-listed environment inside a per-scan temp directory. Each finding gets its explanation
+from a local rule index — no LLM. Submitted code is only ever read as text."
+
+- Paper link: this layer is the baseline the GNN is compared against — rule-based static
+  analysis finds local patterns; it does not learn program semantics.
+
+`[SCREENSHOT: paste scan workspace with pipeline complete]`
+`[SCREENSHOT: findings list]`
+`[SCREENSHOT: finding detail with code highlight]`
+
+---
+
+## 3. Upload the mixed-language project — C/C++ functions and risk bands (2:20–3:30)
+
+1. **New scan → Upload files**, choose all five files from `fixtures/sample-project/`
+   (`vulnerable.py`, `app.js`, `utils.ts`, `safe.c`, `buffer.c`). Mention the limits shown in
+   the UI: 20 files, 1 MB total, supported extensions, no ZIP.
+2. Submit and wait for the terminal status. It is **`partial`**, not `completed` — this is
+   deliberate honesty: `buffer.c::cleanup_example` is skipped with an `UNSUPPORTED_CONSTRUCT`
+   diagnostic because it uses `goto`. Show the diagnostics banner.
+3. On **Overview**, show the summary: 16 findings (7 Bandit, 9 Semgrep), findings by severity,
+   source and language, top CWEs, functions by risk band, files and diagnostics.
+4. Open **Functions**. Nine C/C++ functions are listed: 8 `scored` and 1 `skipped`
+   (`cleanup_example`) with its diagnostic. Show risk band and score.
+
+**Say:** "Layer 2 starts here. Each C/C++ function is parsed into a statement-level
+Control-Attention Graph. The GNN scores each function for security-defect risk and returns
+attention weights. Eight of nine functions scored `high` — and I want to be direct about why
+that is not a success claim: on its held-out test split the model's ROC-AUC is 0.5311 and
+accuracy 0.4422, below the 0.5589 majority baseline, so at threshold 0.09 it labels almost
+everything high risk. We report it as a demonstration signal, not a working vulnerability
+detector, and the model card says exactly that."
+
+`[SCREENSHOT: upload form with five fixture files]`
+`[SCREENSHOT: partial scan overview with diagnostics banner]`
+`[SCREENSHOT: functions table with scored/skipped and risk bands]`
+
+---
+
+## 4. Graph Explorer — CAG structure, attention and table fallback (3:30–4:50)
+
+1. From a scored C/C++ function choose **Open Graph Explorer** (or open `/app/scans/:id/graph`
+   and pick a function in the picker; `?function=` is URL-persisted).
+2. Show the **Cytoscape graph**: node shapes/colours by node kind (12 kinds, synthetic ENTRY and
+   EXIT distinct), edges coloured by family, dashed non-CFG edges. Toggle edge types (e.g. hide
+   `data`/`postdom` or `cfg`) and show the graph update.
+3. Select a node in the canvas and show the **inspector**: full label, node kind, location,
+   incoming/outgoing edges, and attention weight. Point out node size scaling with attention.
+4. Switch to the **table fallback** (nodes/edges table) and show the same data is reachable by
+   keyboard/screen reader. Show the **attention focus** control and the layout selector
+   (Hierarchy / Force), Fit / Zoom / Reset.
+
+**Map to the CAG paper (Devign / Zhou et al., 2019):** the paper learns from a code graph that
+combines AST, control-flow and data-flow semantics and uses graph-level pooling to predict
+whether a function contains a defect. Our CAG-inspired graph keeps statement-level nodes and
+six directed edge families (`ast`, `cfg`, `control`, `data`, `dom`, `postdom`), including
+control and post-dominator edges, and our GNN uses relation-aware message passing with
+attention pooling so each node gets a normalized attention weight. Unlike the paper, we do not
+pretrain or use a full compiler-grade data-flow graph: pointer/field/array data flow is omitted
+and unsupported constructs are skipped, which is one reason the measured quality is weak.
+
+`[SCREENSHOT: graph explorer canvas with inspector open]`
+`[SCREENSHOT: graph table fallback]`
+
+---
+
+## 5. Report, analytics and methodology (4:50–6:10)
+
+1. **Report tab** on the files scan:
+   - Click **Download JSON** and open the file: show `report_version: "1.0"`, scan metadata,
+     summary, findings, functions, diagnostics, methodology statement and model-card summary.
+   - Click **Open printable HTML**: show the self-contained printable report (inline CSS, no
+     scripts, no external assets), then **Print / Save as PDF** to show the browser print dialog.
+     Note that PDF generation is the browser's Print → Save as PDF, not a server-side PDF.
+2. Go back to **Dashboard** `/app`: show totals, findings by severity/language, top CWEs,
+   high-risk functions and the recent-scans table including both scans (paste + files).
+3. Open **`/methodology`**: show the live model card from
+   `GET /api/v1/meta/model-card` — model version `cag-gnn-v1`, dataset provenance (Devign /
+   CodeXGLUE, not redistributed), graph schema (12 node kinds, 6 edge types, builder 1.0.0),
+   training configuration, held-out metrics table (accuracy 0.4422, F1 0.6127, ROC-AUC 0.5311,
+   PR-AUC 0.4707), majority baseline 0.5589, limitations and the explicit statement that this
+   is a demonstration signal only. Show the rules summary: Bandit enabled, 18 Semgrep rules.
+
+**Say:** "Layer 3 is deterministic. The report is generated from stored rows, so it cannot
+invent a finding. The HTML is escaped and self-contained; the CSP allows its inline styles but
+blocks scripts and external assets. Every number on this page comes from the committed
+`metrics.json` and model card."
+
+`[SCREENSHOT: report tab with JSON/HTML actions]`
+`[SCREENSHOT: printable HTML report first page]`
+`[SCREENSHOT: dashboard with two scans and analytics]`
+`[SCREENSHOT: methodology page model card metrics and limitations]`
+
+---
+
+## 6. Honest limitations and zero-budget deployment (6:10–7:00)
+
+**Say (pick the points that match your audience):**
+
+- **Model quality:** near-random on the held-out split (ROC-AUC 0.5311, accuracy 0.4422 vs
+  majority 0.5589); 899/900 test functions labelled high at threshold 0.09. It is a research /
+  demonstration signal, not a detector, and not a CWE classifier. Improving it (better data,
+  richer CAG, stronger model) is full-project work.
+- **Coverage:** 18 curated Semgrep rules (9 JS/TS, 9 C/C++) plus Bandit for Python; CAG covers a
+  supported C subset and skips `goto`/unsupported constructs with diagnostics.
+- **Worker:** single in-process thread and in-memory queue; a restart marks in-flight scans
+  `failed` (`SERVER_RESTARTED`); one Uvicorn process, no Redis/Celery.
+- **Security posture:** no code execution, fixed-argv subprocesses with timeouts and sanitized
+  env, ownership 404s on every scan route, rate limits, upload limits, CSP/security headers,
+  `HttpOnly` cookie, artifact manifest hash verification, no secrets or LLM calls.
+- **Deployment:** the target was a free Hugging Face CPU Docker Space + Neon free Postgres. On
+  2026-12-28 Docker Spaces on personal free HF accounts required a paid plan, so the runbook
+  (`docs/deploy-free.md`) never pays: it documents Neon + HF steps if a free route exists, and
+  the free backup route — local Docker Compose + Cloudflare Quick Tunnel — for a live demo URL.
+  Docker image build, GitHub Actions and a public deployment were not executed in the build
+  environment (no Docker, no remote, no HF/Neon accounts); exact commands are in
+  `docs/handoffs/W12.md`.
+- **Deferred:** GitHub OAuth/repo import, ZIP upload, LLM explanations, pretrained code models,
+  dark mode, password reset/email verification, multi-worker queue, server-side PDF, CWE-specific
+  ML classification, broader languages.
+
+**Close:** "The prototype is tagged `prototype-v0.1`. Everything shown is real: real Bandit and
+Semgrep findings, real CAG graphs and real inference from the committed artifact, real reports
+and honest metrics. The weak model result is reported as measured, not hidden."
+
+---
+
+## 7. Optional backup clips (if time remains or a live step fails)
+
+- **Ownership check (30 s):** in a private window register a second user and open the first
+  user's `/app/scans/<id>` URL — show the not-found state (API 404), then delete a scan as the
+  owner with the confirmation dialog and show it disappear from the dashboard.
+- **Smoke script (terminal):**
+  `python scripts/smoke_public.py --base-url http://127.0.0.1:7860 --fixture-dir fixtures/sample-project`
+  — prints JSON with `"ok": true`, health checks, scan timings and summary.
+- **Health object:** open `/api/v1/health` and point out `database`, `worker`, `model`,
+  `semgrep` and `bandit` checks with versions.
+- **Pre-recorded fallback:** capture the five E2E-style screenshots above before the demo and
+  keep the JSON report and printable HTML report saved locally.
+
+---
+
+## Appendix — Demo checklist
+
+- [ ] Instance running and warmed; `/api/v1/health` status `ok` with all five checks ok
+- [ ] Demo account can register/login/logout
+- [ ] `fixtures/sample-project/` accessible locally for upload
+- [ ] A paste snippet ready (`fixtures/sample-project/vulnerable.py`)
+- [ ] Browser zoom/readability checked; screenshots captured with real data
+- [ ] JSON + HTML report saved as local fallback
+- [ ] Timings rehearsed to fit 5–8 minutes (paste scan ~1 s, files scan ~4 s locally)
+- [ ] Honest-limitations slide or sentence ready; no claim that the GNN is a working detector

@@ -766,7 +766,10 @@ export function ReportTab({ scanId }: ReportTabProps) {
               </ul>
               <p className={styles.muted} style={{ marginTop: "var(--space-2)" }}>
                 Risk bands are security-defect risk signals, not CWE
-                predictions or exploit proofs.
+                predictions or exploit proofs. On its held-out test split the
+                bundled cag-gnn-v1 model performs near random (ROC-AUC 0.53)
+                and scores below the majority-class baseline; treat bands as a
+                demonstration signal, not a working detector.
               </p>
             </div>
 

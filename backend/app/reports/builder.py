@@ -47,7 +47,11 @@ REPORT_STATEMENT = (
     "SAST findings are line-level rule evidence produced by Bandit and Semgrep. "
     "CAG risk scores are function-level security-defect risk signals from the "
     "CAG GNN; they are not CWE classifications or proof of exploitability. "
-    "Skipped functions are reported explicitly."
+    "Measured performance of the bundled CAG-GNN model on its held-out test "
+    "split is near random (ROC-AUC 0.5311) and its accuracy (0.4422) is below "
+    "the majority-class baseline (0.5589), so risk bands are a demonstration "
+    "signal rather than a working vulnerability detector. Skipped functions are "
+    "reported explicitly."
 )
 
 STANDARD_LIMITATIONS: tuple[str, ...] = (

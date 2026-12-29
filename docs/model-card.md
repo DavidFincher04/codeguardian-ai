@@ -113,6 +113,11 @@ test functions. See `docs/evaluation-report.md` for the full analysis.
   model or LLM; graph mode is `full` but omits pointer/field/array data flow.
 - Threshold bands were selected on the validation split only; the test split was
   evaluated once and no test-set tuning was performed.
+- Measured performance on the held-out test split is near random (ROC-AUC
+  0.5311, PR-AUC 0.4707): at the validation-selected threshold 0.09 the model
+  labels 899 of 900 test functions high risk (accuracy 0.4422, below the
+  majority-class baseline accuracy of 0.5589). Treat the risk score as a
+  demonstration signal only, not a working vulnerability detector.
 
 ## Citation
 

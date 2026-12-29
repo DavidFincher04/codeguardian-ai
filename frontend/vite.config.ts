@@ -24,6 +24,51 @@ export default defineConfig(({ mode }) => {
         },
       },
     },
+    build: {
+      rollupOptions: {
+        output: {
+          // Keep the large, feature-specific libraries out of the entry
+          // chunk so landing/auth routes do not download Cytoscape or
+          // CodeMirror up front, and so no single production chunk crosses
+          // Vite's 500 kB warning threshold (W12 integration fix).
+          manualChunks(id) {
+            if (!id.includes("node_modules")) return undefined;
+            if (id.includes("cytoscape")) return "cytoscape";
+            // Split CodeMirror core from each language pack so no single
+            // lazy-loaded editor chunk exceeds 500 kB after minification.
+            if (id.includes("@uiw") || id.includes("node_modules/codemirror/")) {
+              return "codemirror-core";
+            }
+            const languagePack = id.match(
+              /node_modules\/(?:@codemirror\/lang-([a-z]+)|@lezer\/([a-z]+))\//,
+            );
+            if (languagePack) {
+              const name = languagePack[1] ?? languagePack[2];
+              if (
+                ["cpp", "css", "html", "javascript", "json", "python"].includes(
+                  name,
+                )
+              ) {
+                return `lang-${name}`;
+              }
+            }
+            if (id.includes("@codemirror") || id.includes("@lezer")) {
+              return "codemirror-core";
+            }
+            if (
+              id.includes("react-router") ||
+              id.includes("react-dom") ||
+              id.includes("/react/") ||
+              id.includes("@tanstack") ||
+              id.includes("scheduler")
+            ) {
+              return "react-vendor";
+            }
+            return "vendor";
+          },
+        },
+      },
+    },
     test: {
       environment: "jsdom",
       globals: true,
