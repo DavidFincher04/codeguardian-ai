@@ -105,4 +105,24 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Build single-container image
-        run: docker build -f docker/Dockerfile -t codeguardian-ai:ci .
+        run: |
+          set +e
+          docker build --progress=plain -f docker/Dockerfile -t codeguardian-ai:ci . > docker-build.log 2>&1
+          code=$?
+          cat docker-build.log
+          if [ "$code" -ne 0 ]; then
+            {
+              echo "### Docker build failed (exit $code)"
+              echo '```'
+              tail -n 80 docker-build.log
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            tail -n 30 docker-build.log | while IFS= read -r line; do
+              escaped="${line//%/\%25}"
+              escaped="${escaped//$'\r'/\%0D}"
+              if [ -n "$escaped" ]; then
+                echo "::error title=docker-build::${escaped}"
+              fi
+            done
+          fi
+          exit $code
