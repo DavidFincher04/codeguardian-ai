@@ -382,10 +382,16 @@ accuracy beyond the prototype, broader language coverage, and any paid hosting o
 - [`docs/workstreams.md`](docs/workstreams.md) — frozen workstream plan (v1.1 change note).
 - [`docs/handoffs/`](docs/handoffs/) — W0–W12 handoffs; W12 has the release evidence.
 
-## License note
+## License
 
-No repository-wide `LICENSE` file has been added yet; decide and add one (for example MIT) before
-publishing the repository. The Devign / CodeXGLUE dataset is not redistributed here (raw data is
-git-ignored; the CodeXGLUE repository is MIT and the HF mirror metadata lists `c-uda`). Bundled
-dependencies keep their own licenses: Bandit (Apache-2.0), Semgrep (LGPL-2.1), PyTorch (BSD-3),
-FastAPI/Starlette (MIT/BSD), React and Cytoscape (MIT), CodeMirror (MIT), tree-sitter (MIT).
+This project is licensed under the **MIT License** — see [`LICENSE`](LICENSE).
+Third-party components and their licenses are summarized in
+[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
+
+The Devign / CodeXGLUE dataset is **not redistributed** in this repository (raw and processed data
+are git-ignored; the Microsoft CodeXGLUE repository is MIT and the Hugging Face mirror metadata
+lists `c-uda`). Dependencies keep their own licenses: Bandit (Apache-2.0), Semgrep
+(LGPL-2.1-or-later, invoked as a separate binary), PyTorch (BSD-3-Clause), FastAPI (MIT),
+Starlette (BSD-3-Clause), psycopg (LGPL-3.0), argon2-cffi (MIT), tree-sitter / tree-sitter-cpp
+(MIT), React, Cytoscape and CodeMirror (MIT), TypeScript and Playwright (Apache-2.0), Vite and
+Vitest (MIT). See [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) for versions and details.
