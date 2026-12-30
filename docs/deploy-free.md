@@ -302,16 +302,24 @@ curl -fsS https://<random-words>.trycloudflare.com/api/v1/health
   sleep during the demo.
 - The local Compose stack uses `ENV=development`, `COOKIE_SECURE=false`, and a
   local-only database (`postgres:16` in the `db` service with the named volume
-  `codeguardian_pgdata`). That is fine for a demo and for judging; cookies still work
-  over the HTTPS tunnel.
-- If you want the demo to use the Neon database instead of the local one, run:
-  ```bash
-  DATABASE_URL='postgresql+psycopg://...?sslmode=require' \
-  JWT_SECRET='<32+ random chars>' \
-  docker compose up --build
+  `codeguardian_pgdata`, published only on `127.0.0.1:5433` so it does not collide
+  with a local PostgreSQL on 5432). That is fine for a demo and for judging; cookies
+  still work over the HTTPS tunnel. The Compose stack itself (build, up, health, smoke,
+  E2E) was verified on 2026-12-30; the `cloudflared` tunnel step was not run here.
+- If you want the demo to use the Neon database instead of the local one, create a local
+  `docker-compose.override.yml` (git-ignored, not committed) so Compose merges the
+  `DATABASE_URL` into the `app` service, then start with a strong `JWT_SECRET`:
+  ```yaml
+  services:
+    app:
+      environment:
+        DATABASE_URL: postgresql+psycopg://...?sslmode=require
   ```
-  (Compose passes the shell's `JWT_SECRET` through and you can override `DATABASE_URL`
-  in a local `docker-compose.override.yml`, which is git-ignored / not committed.)
+  ```bash
+  JWT_SECRET='<32+ random chars>' docker compose up --build
+  ```
+  (Compose passes the shell's `JWT_SECRET` through; the `db` container still starts but
+  the app connects to Neon.)
 - If `cloudflared` is unavailable, `ngrok http 7860` (free account, random URL) or
   `ssh -R 80:localhost:7860 serveo.net` are alternatives — **verify before Day 19**.
   Never use a paid tunnel.

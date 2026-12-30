@@ -106,19 +106,27 @@ More detail: [`docs/architecture.md`](docs/architecture.md). Decision record:
 
 ## Quick start with Docker Compose
 
-Requires Docker Desktop (or any Docker Engine with Compose v2). This was **not** executed in the
-W12 build environment (no Docker available there); the commands come from the W1 design and the
-Compose file is statically checked by `backend/tests/infra/test_docker_assets.py`.
+Requires Docker Desktop (or any Docker Engine with Compose v2). Verified locally on 2026-12-30
+with Docker Desktop 4.103.0 (Engine 29.10.2, Compose v5.8.1): image build, `docker compose up --build`,
+health, smoke (11/11 checks), Playwright E2E (5/5) and `docker compose restart app` all passed.
+The image is ~2.19 GB (CPU-only PyTorch, Semgrep, Bandit and the built SPA) and runs as non-root
+`appuser`; `/app/backend`, `/app/frontend/dist` and `/app/ml` are read-only to it.
 
 ```bash
+# Optional for a local demo; use a strong secret for anything public.
+# PowerShell: $env:JWT_SECRET = "<32+ random chars>"
+export JWT_SECRET="<32+ random chars>"
 docker compose up --build
 # wait for "Application startup complete", then:
 curl -fsS http://localhost:7860/api/v1/health
 ```
 
 Open <http://localhost:7860>. The app container waits for Postgres, runs `alembic upgrade head`
-once, then starts one Uvicorn process on port 7860 as non-root user `appuser`. Restarting is
-idempotent (`docker compose restart app`); `docker compose down -v` resets the database volume.
+once, then starts one Uvicorn process on port 7860 as `appuser`. PostgreSQL is published only on
+`127.0.0.1:5433` by default (override with `POSTGRES_PORT`) so it does not collide with a local
+PostgreSQL on 5432. Restarting is idempotent (`docker compose restart app`) and keeps the named
+volume; `docker compose down -v` resets the database volume. The Compose file and Dockerfile are
+also statically checked by `backend/tests/infra/test_docker_assets.py`.
 
 ## Local setup without Docker
 
@@ -252,9 +260,9 @@ does not mock the backend.
 - **frontend**: Node 20, `npm ci`, `npm run build`, `npm test -- --run`.
 - **docker**: `docker build -f docker/Dockerfile .` only (no push, no registry login).
 
-The workflow ran on GitHub Actions for `main` at `ba7e882` (run `52677242476`): all three jobs
-passed, including the Docker image build. A public deployment is still not hosted; see the
-deployment notes below.
+The workflow ran on GitHub Actions for `main`: run `52677930304` at `c41a152` (and earlier
+`52677242476` at `ba7e882`) passed all three jobs, including the Docker image build. A public
+deployment is still not hosted; see the deployment notes below.
 
 ## Dataset, model and artifact provenance
 
@@ -319,8 +327,9 @@ personal free HF accounts required a paid PRO plan. The runbook in
 4. Cold-start/warming guidance, and `scripts/smoke_public.py --base-url <public-url>` for the
    public smoke check.
 
-W12 could not deploy to a public URL because no HF/Neon credentials or git remote exist in this
-environment; the exact missing steps and commands are in `docs/handoffs/W12.md`.
+W12 could not deploy to a public URL because no HF/Neon credentials exist in this environment;
+the exact missing steps and commands are in `docs/handoffs/W12.md`. The free backup route's
+local Compose stack (without the Cloudflare tunnel) was verified on 2026-12-30; see Quick start.
 
 ## Known limitations
 
@@ -333,11 +342,12 @@ environment; the exact missing steps and commands are in `docs/handoffs/W12.md`.
   line.
 - **Worker:** single in-process thread and in-memory queue; a restart fails in-flight scans
   (`SERVER_RESTARTED`). No horizontal scaling; one Uvicorn process only.
-- **Deployment:** the GitHub Actions workflow (backend, frontend and Docker image build) passed
-  on `main` at `ba7e882` (run `52677242476`). `docker compose up --build`, a live container smoke
-  and a public deployment (HF Space / Neon / Cloudflare Quick Tunnel) were **not executed** (no
-  Docker in the W12 build environment, no HF/Neon accounts); the Compose file and deployment
-  runbook are statically validated and documented with exact commands.
+- **Deployment:** GitHub Actions CI (backend, frontend and Docker image build) passed on `main`
+  at `c41a152` (run `52677930304`). Local Docker Compose was verified on 2026-12-30 (image build,
+  `docker compose up --build`, health, smoke 11/11, E2E 5/5, restart idempotency). A public
+  deployment (HF Space / Neon / Cloudflare Quick Tunnel) was **not executed** (no HF/Neon
+  accounts; Docker Spaces on free personal accounts were paid on 2026-12-28), so there is no
+  public URL yet; exact commands are in `docs/deploy-free.md`.
 - **Browser coverage:** Playwright E2E ran in headless Chromium; Cytoscape canvas pixels and the
   browser Print → Save-as-PDF dialog were not asserted (the graph table/inspector and report
   HTML are). Print-to-PDF is verified only as browser functionality, not pixel output.

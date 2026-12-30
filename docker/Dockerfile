@@ -90,8 +90,8 @@ RUN python -m pip install --no-cache-dir --upgrade pip setuptools wheel \
 COPY --from=frontend-build /app/frontend/dist /app/frontend/dist
 COPY --from=artifact-prep /out/ml /app/ml
 
-# App files are read-only for the runtime user; temp files go to /tmp.
-RUN chown -R appuser:appuser /app/ml /app/frontend/dist
+# App files stay root-owned and read-only for the runtime user (the app only
+# reads the SPA and model artifact); temp files go to /tmp.
 
 WORKDIR /app/backend
 USER appuser

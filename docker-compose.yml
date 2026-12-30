@@ -16,8 +16,11 @@ services:
       POSTGRES_USER: codeguardian
       POSTGRES_PASSWORD: codeguardian
       POSTGRES_DB: codeguardian
+    # Loopback-only and off the default 5432 so a local PostgreSQL (used by the
+    # non-Docker setup) does not collide with this container. The app reaches
+    # the database over the Compose network as db:5432.
     ports:
-      - "5432:5432"
+      - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
     volumes:
       - codeguardian_pgdata:/var/lib/postgresql/data
     healthcheck:

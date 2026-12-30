@@ -30,6 +30,9 @@ def test_dockerfile_is_multi_stage_with_node_build_and_slim_python_runtime() -> 
     assert "PORT=7860" in dockerfile
     assert re.search(r"(?mi)^USER\s+(?!root\b)\S+", dockerfile)
     assert "ENTRYPOINT [\"/app/docker/entrypoint.sh\"]" in dockerfile
+    # The runtime user must not own (and so cannot modify) the built SPA or the
+    # model artifact; the app only reads them.
+    assert "chown -R appuser" not in dockerfile
     # No dev server or autoreload in the image definition.
     assert "--reload" not in dockerfile
     assert "npm run dev" not in dockerfile

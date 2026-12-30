@@ -182,8 +182,9 @@ blocks scripts and external assets. Every number on this page comes from the com
   (`docs/deploy-free.md`) never pays: it documents Neon + HF steps if a free route exists, and
   the free backup route — local Docker Compose + Cloudflare Quick Tunnel — for a live demo URL.
   The GitHub Actions CI run (backend, frontend, Docker image build) passed on `main` at
-  `ba7e882` (run `52677242476`). Local Docker Compose and a public deployment were not executed
-  (no Docker in the build environment, no HF/Neon accounts); exact commands are in
+  `c41a152` (run `52677930304`). Local Docker Compose was verified on 2026-12-30 (image build,
+  `docker compose up --build`, health, smoke 11/11, Playwright E2E 5/5, restart idempotency);
+  a public deployment was not executed (no HF/Neon accounts); exact commands are in
   `docs/handoffs/W12.md`.
 - **Deferred:** GitHub OAuth/repo import, ZIP upload, LLM explanations, pretrained code models,
   dark mode, password reset/email verification, multi-worker queue, server-side PDF, CWE-specific
