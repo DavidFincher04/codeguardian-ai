@@ -20,6 +20,9 @@ COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci --no-audit --no-fund
 
 COPY frontend/ ./
+# The frontend imports shared JSON fixtures from the repository root
+# (`/app/fixtures`), so make them available to the TypeScript build.
+COPY fixtures/ /app/fixtures/
 RUN npm run build
 
 # ---------------------------------------------------------------------------
