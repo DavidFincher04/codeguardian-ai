@@ -252,8 +252,9 @@ does not mock the backend.
 - **frontend**: Node 20, `npm ci`, `npm run build`, `npm test -- --run`.
 - **docker**: `docker build -f docker/Dockerfile .` only (no push, no registry login).
 
-The workflow file is YAML-validated but has **not** been executed on GitHub because this
-repository has no configured remote yet.
+The workflow ran on GitHub Actions for `main` at `ba7e882` (run `52677242476`): all three jobs
+passed, including the Docker image build. A public deployment is still not hosted; see the
+deployment notes below.
 
 ## Dataset, model and artifact provenance
 
@@ -332,9 +333,11 @@ environment; the exact missing steps and commands are in `docs/handoffs/W12.md`.
   line.
 - **Worker:** single in-process thread and in-memory queue; a restart fails in-flight scans
   (`SERVER_RESTARTED`). No horizontal scaling; one Uvicorn process only.
-- **Deployment:** Docker image build/compose, the GitHub Actions workflow and a public deployment
-  were **not executed** in the W12 environment (no Docker, no remote, no HF/Neon accounts); they
-  are statically validated and documented with exact commands.
+- **Deployment:** the GitHub Actions workflow (backend, frontend and Docker image build) passed
+  on `main` at `ba7e882` (run `52677242476`). `docker compose up --build`, a live container smoke
+  and a public deployment (HF Space / Neon / Cloudflare Quick Tunnel) were **not executed** (no
+  Docker in the W12 build environment, no HF/Neon accounts); the Compose file and deployment
+  runbook are statically validated and documented with exact commands.
 - **Browser coverage:** Playwright E2E ran in headless Chromium; Cytoscape canvas pixels and the
   browser Print → Save-as-PDF dialog were not asserted (the graph table/inspector and report
   HTML are). Print-to-PDF is verified only as browser functionality, not pixel output.
