@@ -181,8 +181,8 @@ blocks scripts and external assets. Every number on this page comes from the com
   2026-12-28 Docker Spaces on personal free HF accounts required a paid plan, so the runbook
   (`docs/deploy-free.md`) never pays: it documents Neon + HF steps if a free route exists, and
   the free backup route — local Docker Compose + Cloudflare Quick Tunnel — for a live demo URL.
-  The GitHub Actions CI run (backend, frontend, Docker image build) passed on `main` at
-  `c41a152` (run `52677930304`). Local Docker Compose was verified on 2026-12-30 (image build,
+  The GitHub Actions CI runs (backend, frontend, Docker image build) passed on `main` at
+  `c123fae` (run `52700306836`). Local Docker Compose was verified on 2026-12-30 (image build,
   `docker compose up --build`, health, smoke 11/11, Playwright E2E 5/5, restart idempotency);
   a public deployment was not executed (no HF/Neon accounts); exact commands are in
   `docs/handoffs/W12.md`.

@@ -260,9 +260,10 @@ does not mock the backend.
 - **frontend**: Node 20, `npm ci`, `npm run build`, `npm test -- --run`.
 - **docker**: `docker build -f docker/Dockerfile .` only (no push, no registry login).
 
-The workflow ran on GitHub Actions for `main`: run `52677930304` at `c41a152` (and earlier
-`52677242476` at `ba7e882`) passed all three jobs, including the Docker image build. A public
-deployment is still not hosted; see the deployment notes below.
+The workflow ran on GitHub Actions for `main`: run `52700306836` at `c123fae` (Docker hardening)
+and earlier `52677930304` at `c41a152` / `52677242476` at `ba7e882` passed all three jobs,
+including the Docker image build. A public deployment is still not hosted; see the deployment
+notes below.
 
 ## Dataset, model and artifact provenance
 
