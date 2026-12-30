@@ -187,11 +187,18 @@ blocks scripts and external assets. Every number on this page comes from the com
   2026-12-28 Docker Spaces on personal free HF accounts required a paid plan, so the runbook
   (`docs/deploy-free.md`) never pays: it documents Neon + HF steps if a free route exists, and
   the free backup route — local Docker Compose + Cloudflare Quick Tunnel — for a live demo URL.
-  The GitHub Actions CI runs (backend, frontend, Docker image build) passed on `main` at
-  `c123fae` (run `52700306836`). Local Docker Compose was verified on 2026-12-30 (image build,
-  `docker compose up --build`, health, smoke 11/11, Playwright E2E 5/5, restart idempotency);
-  a public deployment was not executed (no HF/Neon accounts); exact commands are in
-  `docs/handoffs/W12.md`.
+  The GitHub Actions CI runs (backend, frontend, Docker image build) passed on `main` (latest
+  checked run `52738303373` at `e43c313`, earlier `52700306836` at `c123fae`). Local Docker
+  Compose was verified on 2026-12-30 (image build, `docker compose up --build`, health, smoke
+  11/11, Playwright E2E 5/5, restart idempotency). The free backup route was exercised publicly
+  on 2026-12-30: local Compose + Cloudflare Quick Tunnel (cloudflared 2026.12.2, ephemeral URL
+  `https://arguments-domains-passion-predictions.trycloudflare.com`) served `/` and `/login` with
+  security headers, returned JSON 404 for an unknown API route, and passed
+  `scripts/smoke_public.py` **11/11 exit 0**; a temporary production profile (`ENV=production`,
+  `COOKIE_SECURE=true`) also passed 11/11 with a `Secure` `HttpOnly` session cookie. No permanent
+  public deployment is hosted (no HF/Neon accounts); the Quick Tunnel URL is temporary and
+  changes each run. Exact commands and evidence are in `docs/handoffs/W12.md` and
+  `docs/deploy-free.md`.
 - **Deferred:** GitHub OAuth/repo import, ZIP upload, LLM explanations, pretrained code models,
   dark mode, password reset/email verification, multi-worker queue, server-side PDF, CWE-specific
   ML classification, broader languages.

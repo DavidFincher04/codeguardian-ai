@@ -300,12 +300,25 @@ curl -fsS https://<random-words>.trycloudflare.com/api/v1/health
 - The Quick Tunnel URL is temporary (it changes each run) and stays up only while
   `cloudflared` and Docker Compose are running. Keep the laptop plugged in and disable
   sleep during the demo.
+- **DNS provisioning delay (observed 2026-12-30):** `cloudflared` printed the hostname and
+  registered its tunnel connection immediately, but the `trycloudflare.com` hostname returned
+  authoritative DNS NXDOMAIN for several minutes (the successful run took ~15 minutes from
+  creation to resolvable; earlier attempts showed the same delay). Do not kill the tunnel on
+  the first NXDOMAIN — poll `https://cloudflare-dns.com/dns-query?name=<host>&type=A` until
+  `Status` is `0` and then check `/api/v1/health`. Start the tunnel well before a demo.
 - The local Compose stack uses `ENV=development`, `COOKIE_SECURE=false`, and a
   local-only database (`postgres:16` in the `db` service with the named volume
   `codeguardian_pgdata`, published only on `127.0.0.1:5433` so it does not collide
   with a local PostgreSQL on 5432). That is fine for a demo and for judging; cookies
-  still work over the HTTPS tunnel. The Compose stack itself (build, up, health, smoke,
-  E2E) was verified on 2026-12-30; the `cloudflared` tunnel step was not run here.
+  still work over the HTTPS tunnel.
+- **Verified 2026-12-30** (Docker Engine 29.10.2, Compose v5.8.1, cloudflared 2026.12.2):
+  the Compose stack plus Quick Tunnel `https://arguments-domains-passion-predictions.trycloudflare.com`
+  (ephemeral) returned public health 200 (all checks ok), SPA `/` and `/login` 200 with CSP and
+  security headers, JSON 404 for `/api/v1/nope`, and `scripts/smoke_public.py --fixture-dir
+  fixtures/sample-project` exit 0 with all 11 checks ok. A temporary git-ignored override with
+  `ENV: production` and `COOKIE_SECURE: "true"` also passed 11/11 over the HTTPS tunnel and
+  returned a `Secure; HttpOnly` session cookie; the default development stack was restored
+  afterwards. Full timings and evidence are in `docs/handoffs/W12.md`.
 - If you want the demo to use the Neon database instead of the local one, create a local
   `docker-compose.override.yml` (git-ignored, not committed) so Compose merges the
   `DATABASE_URL` into the `app` service, then start with a strong `JWT_SECRET`:

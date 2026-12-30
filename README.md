@@ -263,8 +263,8 @@ does not mock the backend.
 
 The workflow ran on GitHub Actions for `main`: run `52700306836` at `c123fae` (Docker hardening)
 and earlier `52677930304` at `c41a152` / `52677242476` at `ba7e882` passed all three jobs,
-including the Docker image build. A public deployment is still not hosted; see the deployment
-notes below.
+including the Docker image build. A temporary public demo was verified on 2026-12-30 with local
+Docker Compose + a Cloudflare Quick Tunnel (ephemeral URL); see the deployment notes below.
 
 ## Dataset, model and artifact provenance
 
@@ -336,9 +336,21 @@ personal free HF accounts required a paid PRO plan. The runbook in
 4. Cold-start/warming guidance, and `scripts/smoke_public.py --base-url <public-url>` for the
    public smoke check.
 
-W12 could not deploy to a public URL because no HF/Neon credentials exist in this environment;
-the exact missing steps and commands are in `docs/handoffs/W12.md`. The free backup route's
-local Compose stack (without the Cloudflare tunnel) was verified on 2026-12-30; see Quick start.
+The hosted HF/Neon route was not used (no HF/Neon credentials; Docker Spaces were paid on
+personal free accounts). On 2026-12-30 the free backup route was exercised end to end on a
+Windows host (Docker Engine 29.10.2, Compose v5.8.1, cloudflared 2026.12.2): local Compose stack
+plus Cloudflare Quick Tunnel `https://arguments-domains-passion-predictions.trycloudflare.com`
+(ephemeral; DNS provisioning took several minutes after tunnel creation). Public checks passed:
+`/` and `/login` returned the SPA HTML with CSP/security headers, unknown `/api/v1/nope` returned
+JSON 404, and `scripts/smoke_public.py --base-url <public-url> --fixture-dir fixtures/sample-project`
+exited 0 with all 11 checks ok (`health_ms` 760.4, scan 2.6 s `completed`, files scan 5.64 s
+`partial`, 9 functions: 8 scored / 1 skipped). A production profile (`ENV=production`,
+`COOKIE_SECURE=true`) was also checked over the same HTTPS tunnel: startup logged
+`env=production ... cookie_secure=True`, register returned `Set-Cookie: ... HttpOnly; ...; Secure`,
+and the public smoke again passed 11/11 (exit 0, `health_ms` 1040.5, files scan 5.34 s); the
+default development profile was restored afterwards. The Quick Tunnel URL is temporary and
+changes on every run; commands and the full record are in `docs/handoffs/W12.md` and
+`docs/deploy-free.md`.
 
 ## Known limitations
 
@@ -353,11 +365,16 @@ local Compose stack (without the Cloudflare tunnel) was verified on 2026-12-30; 
 - **Worker:** single in-process thread and in-memory queue; a restart fails in-flight scans
   (`SERVER_RESTARTED`). No horizontal scaling; one Uvicorn process only.
 - **Deployment:** GitHub Actions CI (backend, frontend and Docker image build) passed on `main`
-  at `c41a152` (run `52677930304`). Local Docker Compose was verified on 2026-12-30 (image build,
-  `docker compose up --build`, health, smoke 11/11, E2E 5/5, restart idempotency). A public
-  deployment (HF Space / Neon / Cloudflare Quick Tunnel) was **not executed** (no HF/Neon
-  accounts; Docker Spaces on free personal accounts were paid on 2026-12-28), so there is no
-  public URL yet; exact commands are in `docs/deploy-free.md`.
+  (latest checked runs `52738303373` at `e43c313` and earlier `52677930304` at `c41a152`). Local
+  Docker Compose was verified on 2026-12-30 (image build, `docker compose up --build`, health,
+  smoke 11/11, E2E 5/5, restart idempotency). The free backup route (local Compose + Cloudflare
+  Quick Tunnel) was verified publicly on 2026-12-30: public health 200, SPA `/` and `/login` with
+  security headers, JSON API 404, and public smoke **11/11 exit 0** in both the default
+  development profile and a temporary production profile (`ENV=production`,
+  `COOKIE_SECURE=true`, `Secure` cookie). No permanent public deployment is hosted: the
+  Quick Tunnel URL is temporary and changes each run; HF/Neon hosting remains unexecuted (no
+  accounts; Docker Spaces on personal free accounts were paid on 2026-12-28). Exact commands are
+  in `docs/deploy-free.md`.
 - **Browser coverage:** Playwright E2E ran in headless Chromium; Cytoscape canvas pixels and the
   browser Print → Save-as-PDF dialog were not asserted (the graph table/inspector and report
   HTML are). Print-to-PDF is verified only as browser functionality, not pixel output.
