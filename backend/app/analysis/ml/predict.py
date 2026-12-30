@@ -63,6 +63,9 @@ class TorchScorer:
         self._max_tokens = int(artifact.config.get("max_tokens", 10))
         self._low_max = float(artifact.thresholds["low_max"])
         self._high_min = float(artifact.thresholds["high_min"])
+        self._temperature = float(
+            artifact.config["calibration"]["temperature"]
+        )
         self._batch_size = max(1, int(batch_size))
         self.model_version = artifact.artifact_version
 
@@ -86,7 +89,8 @@ class TorchScorer:
                 )
             )
         logits, attention, _batch = forward_encoded(self._model, encoded)
-        probabilities = torch.sigmoid(logits).detach().to("cpu").tolist()
+        calibrated_logits = logits / self._temperature
+        probabilities = torch.sigmoid(calibrated_logits).detach().to("cpu").tolist()
         attention_lists = split_attention(attention, encoded)
         scores: list[MlScore] = []
         for item, probability, weights, graph_encoding in zip(

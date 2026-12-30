@@ -346,13 +346,25 @@ describe("badges", () => {
     const { rerender } = render(
       <RiskBandBadge band="high" probability={0.8731} />,
     );
-    expect(screen.getByText("High risk · 87%")).toHaveClass(
+    expect(screen.getByText("High (demo) · 87%")).toHaveClass(
       "cg-badge--risk-high",
     );
     rerender(<RiskBandBadge band="low" probability={null} />);
     expect(screen.getByText("Low risk")).toBeInTheDocument();
     rerender(<RiskBandBadge band="medium" probability={0} />);
     expect(screen.getByText("Medium risk · 0%")).toBeInTheDocument();
+  });
+
+  it("renders insufficient evidence for a null risk band and keeps a11y attributes", () => {
+    const { rerender } = render(
+      <RiskBandBadge band={null} aria-label="Risk band: insufficient evidence" />,
+    );
+    const badge = screen.getByText("Insufficient evidence");
+    expect(badge).toHaveAttribute("aria-label", "Risk band: insufficient evidence");
+    expect(badge).toHaveClass("cg-badge--risk-insufficient");
+    expect(badge).not.toHaveClass("cg-badge--risk-high");
+    rerender(<RiskBandBadge band={null} label="Not scored" />);
+    expect(screen.getByText("Not scored")).toBeInTheDocument();
   });
 
   it("renders ConfidenceBadge with a fallback for unrated values", () => {

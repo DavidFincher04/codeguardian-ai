@@ -235,7 +235,9 @@ describe("FunctionsTab", () => {
       .closest("tr") as HTMLTableRowElement;
     expect(within(skippedRow).getByText("Skipped")).toBeInTheDocument();
     expect(within(skippedRow).getByText("Not scored")).toBeInTheDocument();
-    expect(within(skippedRow).getByText("\u2014")).toBeInTheDocument();
+    expect(
+      within(skippedRow).getByText("Insufficient evidence"),
+    ).toBeInTheDocument();
     expect(within(skippedRow).getByText("No top nodes")).toBeInTheDocument();
     expect(
       within(skippedRow).getByText("1 diagnostic"),
@@ -246,7 +248,9 @@ describe("FunctionsTab", () => {
       .closest("tr") as HTMLTableRowElement;
     expect(within(failedRow).getByText("Failed")).toBeInTheDocument();
     expect(within(failedRow).getByText("Not scored")).toBeInTheDocument();
-    expect(within(failedRow).getByText("\u2014")).toBeInTheDocument();
+    expect(
+      within(failedRow).getByText("Insufficient evidence"),
+    ).toBeInTheDocument();
 
     const cleanRow = within(table)
       .getByRole("button", { name: "safe_copy" })
@@ -377,11 +381,12 @@ describe("FunctionsTab", () => {
       within(skippedDetail).getByText("UNSUPPORTED_CONSTRUCT"),
     ).toBeInTheDocument();
     expect(within(skippedDetail).getByText("Warning")).toBeInTheDocument();
-    expect(within(skippedDetail).getByText("Not scored")).toBeInTheDocument();
     expect(
-      within(skippedDetail).getByText("Not assigned"),
-    ).toBeInTheDocument();
-    expect(within(skippedDetail).getByText("Not available")).toBeInTheDocument();
+      within(skippedDetail).getAllByText("Not scored").length,
+    ).toBeGreaterThan(0);
+    expect(
+      within(skippedDetail).getAllByText("Insufficient evidence").length,
+    ).toBeGreaterThan(0);
     expect(
       within(skippedDetail).getByText(
         "No attention nodes are available for this function.",

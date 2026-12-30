@@ -1,4 +1,4 @@
-"""Metric, threshold-selection and test-evaluation helpers for W6.
+"""Metric, calibration, threshold-selection and test-evaluation helpers for W6.
 
 All metrics are implemented with NumPy only (no scikit-learn dependency):
 
@@ -6,9 +6,14 @@ All metrics are implemented with NumPy only (no scikit-learn dependency):
 - ``pr_auc``: average precision (step-wise) summing ``(R_n - R_{n-1}) * P_n``
   over descending distinct score thresholds.
 - ``brier``: mean squared error of the predicted probabilities.
+- ``fit_temperature``: scalar temperature scaling fitted by minimising
+  validation negative log-likelihood on raw model logits.
 
-Thresholds are selected on the **validation** split only. The test split is
-evaluated once, after training and threshold selection are frozen.
+Thresholds are selected on the **validation** split only, using balanced
+accuracy (the unweighted mean of sensitivity and specificity) for ``high_min``
+so that a near-random model is not pushed to a degenerate all-positive
+threshold by plain F1. The test split is evaluated once, after model selection,
+calibration and threshold selection are frozen.
 """
 
 from __future__ import annotations
@@ -19,6 +24,8 @@ from typing import Any, Mapping, Sequence
 import numpy as np
 
 THRESHOLD_GRID: tuple[float, ...] = tuple(round(i / 100.0, 2) for i in range(1, 100))
+DEFAULT_BOOTSTRAP_RESAMPLES = 1000
+DEFAULT_BOOTSTRAP_SEED = 42
 
 
 @dataclass(frozen=True)
@@ -63,6 +70,89 @@ def _as_arrays(
     return y, p
 
 
+def _sigmoid(values: np.ndarray) -> np.ndarray:
+    """Numerically stable logistic function for a float64 array."""
+    clipped = np.clip(values, -60.0, 60.0)
+    return 1.0 / (1.0 + np.exp(-clipped))
+
+
+def fit_temperature(
+    logits: Sequence[float],
+    labels: Sequence[int],
+    *,
+    max_iter: int = 100,
+    tol: float = 1e-10,
+) -> float:
+    """Fit scalar temperature scaling on validation logits only.
+
+    Minimises mean binary cross-entropy of ``sigmoid(logit / temperature)``.
+    The optimisation is Newton's method on ``w = 1 / temperature`` (the NLL is
+    convex in ``w``) with backtracking line search and deterministic bounds
+    ``w in [1e-3, 1e3]``. If the objective is flat (for example all logits are
+    zero) the identity temperature ``1.0`` is returned.
+    """
+    z = np.asarray(logits, dtype=np.float64)
+    y = np.asarray(labels, dtype=np.float64)
+    if z.ndim != 1 or y.ndim != 1 or len(z) != len(y):
+        raise ValueError("logits and labels must be 1-D sequences of equal length")
+    if len(z) == 0:
+        raise ValueError("cannot fit temperature on an empty split")
+    if not np.all(np.isfinite(z)):
+        raise ValueError("logits must be finite")
+    if not np.all((y == 0) | (y == 1)):
+        raise ValueError("labels must be binary (0 or 1)")
+    if float(np.max(np.abs(z))) == 0.0:
+        return 1.0
+
+    def objective(w: float) -> float:
+        u = z * w
+        return float(np.mean(np.logaddexp(0.0, u) - y * u))
+
+    lower, upper = 1e-3, 1e3
+    w = 1.0
+    for _ in range(max_iter):
+        u = z * w
+        q = _sigmoid(u)
+        grad = float(np.mean((q - y) * z))
+        hess = float(np.mean(q * (1.0 - q) * z * z))
+        if hess <= 1e-12:
+            break
+        step = grad / hess
+        if abs(step) <= tol:
+            break
+        current = objective(w)
+        alpha = 1.0
+        candidate = w
+        while alpha > 1e-8:
+            candidate = float(np.clip(w - alpha * step, lower, upper))
+            if objective(candidate) <= current:
+                break
+            alpha *= 0.5
+        if abs(candidate - w) <= tol:
+            w = candidate
+            break
+        w = candidate
+
+    if not np.isfinite(w) or w <= 0.0:
+        return 1.0
+    temperature = float(np.clip(1.0 / w, 1.0 / upper, 1.0 / lower))
+    if not np.isfinite(temperature) or temperature <= 0.0:
+        return 1.0
+    return round(temperature, 6)
+
+
+def calibrated_probabilities(
+    logits: Sequence[float], temperature: float
+) -> list[float]:
+    """Apply ``sigmoid(logit / temperature)`` to raw model logits."""
+    if not np.isfinite(temperature) or temperature <= 0.0:
+        raise ValueError("temperature must be a positive finite number")
+    z = np.asarray(logits, dtype=np.float64)
+    if z.ndim != 1:
+        raise ValueError("logits must be a 1-D sequence")
+    return [float(value) for value in _sigmoid(z / float(temperature))]
+
+
 def confusion_counts(
     labels: Sequence[int], probabilities: Sequence[float], threshold: float
 ) -> dict[str, int]:
@@ -80,6 +170,12 @@ def f1_from_counts(tp: int, fp: int, fn: int) -> float:
     if denominator == 0:
         return 0.0
     return 2.0 * tp / denominator
+
+
+def balanced_accuracy_from_counts(tp: int, fp: int, fn: int, tn: int) -> float:
+    sensitivity = tp / (tp + fn) if (tp + fn) else 0.0
+    specificity = tn / (tn + fp) if (tn + fp) else 0.0
+    return 0.5 * (sensitivity + specificity)
 
 
 def roc_auc_score(labels: Sequence[int], probabilities: Sequence[float]) -> float:
@@ -188,12 +284,15 @@ def select_thresholds(
 ) -> dict[str, Any]:
     """Choose ``low_max`` and ``high_min`` on validation predictions only.
 
-    - ``high_min`` maximizes positive-class F1 on the grid (ties resolved toward
-      the higher threshold, i.e. the more conservative positive call).
-    - ``low_max`` is the grid threshold below ``high_min`` that maximizes
-      negative-class F1 (predicting "low" when ``p < t``, with ``y == 0`` treated
-      as the positive class for this sub-decision), ties resolved toward larger
-      negative coverage and then lower threshold.
+    - ``high_min`` maximizes balanced accuracy ``(TPR + TNR) / 2`` for the
+      positive call ``p >= t`` on the validation grid 0.01..0.99; ties are
+      resolved toward higher positive-class F1 and then the higher threshold.
+      Balanced accuracy avoids the degenerate all-positive threshold that
+      plain F1 selects when ranking is near random.
+    - ``low_max`` is the grid threshold strictly below ``high_min`` that
+      maximizes negative-class F1 (predicting "low" when ``p < t``, with
+      ``y == 0`` treated as the positive class for this sub-decision), ties
+      resolved toward larger negative coverage and then the lower threshold.
     """
     y, p = _as_arrays(labels, probabilities)
     candidates = sorted({float(t) for t in grid if 0.0 < float(t) < 1.0})
@@ -201,14 +300,18 @@ def select_thresholds(
         raise ValueError("threshold grid is empty")
 
     best_high = candidates[0]
-    best_high_key: tuple[float, float] | None = None
+    best_high_key: tuple[float, float, float] | None = None
     for threshold in candidates:
-        predicted = p >= threshold
-        tp = int(np.sum(predicted & (y == 1)))
-        fp = int(np.sum(predicted & (y == 0)))
-        fn = int(np.sum((~predicted) & (y == 1)))
+        counts = confusion_counts(y, p, threshold)
+        tp, fp, fn, tn = (
+            counts["tp"],
+            counts["fp"],
+            counts["fn"],
+            counts["tn"],
+        )
+        balanced = balanced_accuracy_from_counts(tp, fp, fn, tn)
         f1 = f1_from_counts(tp, fp, fn)
-        key = (round(f1, 12), threshold)
+        key = (round(balanced, 12), round(f1, 12), threshold)
         if best_high_key is None or key > best_high_key:
             best_high_key = key
             best_high = threshold
@@ -276,16 +379,137 @@ def band_for_thresholds(
     return bands
 
 
+def band_counts(
+    probabilities: Sequence[float], thresholds: Mapping[str, Any]
+) -> dict[str, int]:
+    """Count functions per risk band for one split."""
+    counts = {"low": 0, "medium": 0, "high": 0}
+    for band in band_for_thresholds(probabilities, thresholds):
+        counts[band] += 1
+    return counts
+
+
+def per_project_metrics(
+    records: Sequence[Mapping[str, Any]],
+    labels: Sequence[int],
+    probabilities: Sequence[float],
+    threshold: float,
+    thresholds: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Break a split down by the dataset ``project`` field (FFmpeg vs QEMU)."""
+    if not (len(records) == len(labels) == len(probabilities)):
+        raise ValueError("records, labels and probabilities must be aligned")
+    projects = sorted({str(record.get("project", "unknown")) for record in records})
+    breakdown: dict[str, Any] = {}
+    for project in projects:
+        indices = [
+            index
+            for index, record in enumerate(records)
+            if str(record.get("project", "unknown")) == project
+        ]
+        if not indices:
+            continue
+        project_labels = [int(labels[index]) for index in indices]
+        project_probabilities = [float(probabilities[index]) for index in indices]
+        metrics = binary_metrics(project_labels, project_probabilities, threshold)
+        entry: dict[str, Any] = {
+            "threshold": float(threshold),
+            "metrics": metrics.as_model_card_metrics(),
+            "support": dict(metrics.support),
+        }
+        if thresholds is not None:
+            entry["band_counts"] = band_counts(project_probabilities, thresholds)
+        breakdown[project] = entry
+    return breakdown
+
+
+def bootstrap_metric_cis(
+    labels: Sequence[int],
+    probabilities: Sequence[float],
+    threshold: float,
+    *,
+    n_resamples: int = DEFAULT_BOOTSTRAP_RESAMPLES,
+    seed: int = DEFAULT_BOOTSTRAP_SEED,
+    confidence: float = 0.95,
+    decimals: int = 4,
+) -> dict[str, Any]:
+    """Percentile bootstrap confidence intervals on test predictions.
+
+    The resampling unit is a single held-out test function, sampled with
+    replacement to form a bootstrap split of the same size as the test split
+    (``n = len(labels)``). The RNG seed and the unit are recorded in the
+    returned payload so the interval can be reproduced.
+    """
+    y, p = _as_arrays(labels, probabilities)
+    if n_resamples <= 0:
+        raise ValueError("n_resamples must be positive")
+    if not (0.0 < confidence < 1.0):
+        raise ValueError("confidence must be between 0 and 1")
+    rng = np.random.default_rng(int(seed))
+    total = len(y)
+    accuracy_values: list[float] = []
+    f1_values: list[float] = []
+    roc_auc_values: list[float] = []
+    pr_auc_values: list[float] = []
+    for _ in range(n_resamples):
+        indices = rng.integers(0, total, size=total)
+        y_sample = y[indices]
+        p_sample = p[indices]
+        counts = confusion_counts(y_sample, p_sample, threshold)
+        tp, fp, fn, tn = (
+            counts["tp"],
+            counts["fp"],
+            counts["fn"],
+            counts["tn"],
+        )
+        accuracy_values.append((tp + tn) / total)
+        f1_values.append(f1_from_counts(tp, fp, fn))
+        roc_auc_values.append(roc_auc_score(y_sample, p_sample))
+        pr_auc_values.append(average_precision_score(y_sample, p_sample))
+
+    alpha = (1.0 - confidence) / 2.0
+    percentile_points = [100.0 * alpha, 100.0 * (1.0 - alpha)]
+
+    def interval(values: list[float]) -> dict[str, float]:
+        lower, upper = np.percentile(np.asarray(values, dtype=np.float64), percentile_points)
+        return {
+            "lower": round(float(lower), decimals),
+            "upper": round(float(upper), decimals),
+        }
+
+    return {
+        "confidence_level": float(confidence),
+        "n_resamples": int(n_resamples),
+        "seed": int(seed),
+        "unit": "held-out test function (resampled with replacement)",
+        "method": "percentile bootstrap",
+        "metrics": {
+            "accuracy": interval(accuracy_values),
+            "f1": interval(f1_values),
+            "roc_auc": interval(roc_auc_values),
+            "pr_auc": interval(pr_auc_values),
+        },
+    }
+
+
 __all__ = [
     "BinaryMetrics",
+    "DEFAULT_BOOTSTRAP_RESAMPLES",
+    "DEFAULT_BOOTSTRAP_SEED",
     "THRESHOLD_GRID",
     "average_precision_score",
+    "balanced_accuracy_from_counts",
+    "band_counts",
     "band_for_thresholds",
     "binary_metrics",
     "brier_score",
+    "bootstrap_metric_cis",
+    "calibrated_probabilities",
     "confusion_counts",
     "evaluate_split",
     "f1_from_counts",
+    "fit_temperature",
+    "per_project_metrics",
     "roc_auc_score",
     "select_thresholds",
 ]

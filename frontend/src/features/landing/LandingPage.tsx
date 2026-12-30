@@ -13,6 +13,8 @@ import type {
   ScanListItem,
 } from "@/lib/api/types";
 
+import { RISK_BAND_DEMO_CAVEAT } from "@/features/functions/format";
+
 import findingsFixture from "../../../../fixtures/sample-findings.json";
 import functionsFixture from "../../../../fixtures/sample-functions.json";
 import scanFixture from "../../../../fixtures/sample-scan.json";
@@ -175,7 +177,8 @@ export function LandingPage() {
                 />
                 <p className="cg-preview-risk__why">
                   CAG-inspired function-level security-defect risk signal from
-                  its statement graph.
+                  its statement graph. Demo signal only: near random on the
+                  held-out test split (ROC-AUC 0.53, 95% CI 0.49&ndash;0.57).
                 </p>
                 {previewTopNode && (
                   <p className="cg-preview-risk__attention">
@@ -211,10 +214,12 @@ export function LandingPage() {
                 graph. It is not a CWE-level classifier and its risk score is
                 not proof that a vulnerability is exploitable. On its held-out
                 test split the bundled CAG-GNN v1 model performs near random
-                (ROC-AUC 0.53) and its accuracy is below the majority-class
-                baseline, so treat risk bands as a demonstration signal rather
-                than a working detector. SAST findings remain line-level rule
-                evidence, and skipped functions are always shown.
+                (ROC-AUC 0.53, 95% CI 0.49&ndash;0.57; accuracy 0.51; F1 0.50)
+                and scores below the majority-class baseline (accuracy 0.56),
+                so treat risk bands as a demonstration signal rather than a
+                working detector. SAST findings remain line-level rule
+                evidence, and skipped functions are always shown as
+                insufficient evidence and not scored.
               </p>
             </div>
           </div>
@@ -384,9 +389,10 @@ export function LandingPage() {
               <div className="cg-sample__panel-head">
                 <h3>Function risk</h3>
                 <Badge tone="neutral" size="sm">
-                  {sampleFunctions.total} functions
+                  Demo signal
                 </Badge>
               </div>
+              <p className="cg-sample__foot">{RISK_BAND_DEMO_CAVEAT}</p>
               <ul className="cg-risk-list">
                 {sampleFunctions.items.map((fn) => (
                   <li
@@ -407,7 +413,7 @@ export function LandingPage() {
                         />
                       ) : (
                         <Badge tone="neutral" size="sm">
-                          {fn.status === "skipped" ? "Skipped" : "Failed"}
+                          Not scored
                         </Badge>
                       )}
                     </div>

@@ -158,7 +158,7 @@
         </div>
         <div>
           <div class="meta-label">Model version</div>
-          <div class="meta-value">{{ report.methodology.model_version or "Not available" }}</div>
+          <div class="meta-value">{{ report.methodology.model_version or "Not scored" }}</div>
         </div>
         <div>
           <div class="meta-label">Report version</div>
@@ -372,6 +372,7 @@
 
     <section id="functions">
       <h2>Function risks ({{ report.functions|length }})</h2>
+      <p class="muted"><strong>Demo signal:</strong> on its held-out test split the bundled cag-gnn-v1 model performs near random (ROC-AUC 0.5311, 95% CI 0.4910-0.5678; accuracy 0.5078; F1 0.4960) and scores below the majority-class baseline (accuracy 0.5589). Risk bands are a demonstration signal, not a working vulnerability detector. Skipped or failed functions are shown as insufficient evidence and not scored.</p>
       {% if report.functions %}
         {% for function in report.functions %}
         <article class="function-card">
@@ -382,8 +383,8 @@
           <div class="kv">
             <span>File: <strong class="mono">{{ function.filename }}:{{ function.start_line }}-{{ function.end_line }}</strong></span>
             <span>Risk probability: <strong>{% if function.risk_probability is not none %}{{ "%.3f"|format(function.risk_probability) }}{% else %}Not scored{% endif %}</strong></span>
-            <span>Risk band: <strong>{{ function.risk_band.value if function.risk_band is not none else "Not assigned" }}</strong></span>
-            <span>Model version: <strong>{{ function.model_version or "Not available" }}</strong></span>
+            <span>Risk band: <strong>{% if function.risk_band is none %}Insufficient evidence{% elif function.risk_band.value == "high" %}High (demo){% elif function.risk_band.value == "medium" %}Medium risk{% else %}Low risk{% endif %}</strong></span>
+            <span>Model version: <strong>{{ function.model_version or "Not scored" }}</strong></span>
           </div>
           <h3>Top attention nodes</h3>
           {% if function.top_nodes %}
@@ -438,7 +439,7 @@
         <dt>Builder version</dt>
         <dd>{{ report.methodology.builder_version }}</dd>
         <dt>Model version</dt>
-        <dd>{{ report.methodology.model_version or "Not available" }}</dd>
+        <dd>{{ report.methodology.model_version or "Not scored" }}</dd>
         <dt>Report version</dt>
         <dd>{{ report.report_version }}</dd>
       </dl>

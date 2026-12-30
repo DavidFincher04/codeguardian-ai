@@ -106,6 +106,11 @@ describe("ReportTab", () => {
       expect(screen.getByText("Findings by source")).toBeInTheDocument();
       expect(screen.getByText("Findings by language")).toBeInTheDocument();
       expect(screen.getByText("Functions by risk band")).toBeInTheDocument();
+      expect(
+        screen.getByText(/Demo signal:/),
+      ).toBeInTheDocument();
+      expect(screen.getByText("High (demo)")).toBeInTheDocument();
+      expect(screen.getByText("Insufficient evidence")).toBeInTheDocument();
 
       // Actions.
       const downloadButton = screen.getByRole("button", {

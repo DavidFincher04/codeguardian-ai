@@ -187,6 +187,13 @@ export function OverviewTab({ scan }: { scan: ScanDetail }) {
 
         <Card padding="lg">
           <h2 className={overviewStyles.panelTitle}>Functions by risk band</h2>
+          <p className={overviewStyles.mutedText}>
+            <strong>Demo signal:</strong> on its held-out test split the
+            bundled cag-gnn-v1 model performs near random (ROC-AUC 0.53, 95%
+            CI 0.49&ndash;0.57; accuracy 0.51; F1 0.50) and scores below the
+            majority-class baseline (accuracy 0.56). Risk bands are not a
+            working vulnerability detector.
+          </p>
           <ul className={overviewStyles.countList}>
             {RISK_BAND_ORDER.map((band) => (
               <li key={band} className={overviewStyles.countRow}>
@@ -196,7 +203,18 @@ export function OverviewTab({ scan }: { scan: ScanDetail }) {
                 </span>
               </li>
             ))}
+            <li className={overviewStyles.countRow}>
+              <RiskBandBadge band={null} size="sm" />
+              <span className={overviewStyles.countValue}>
+                {(summary.functions_skipped ?? 0) +
+                  (summary.functions_failed ?? 0)}
+              </span>
+            </li>
           </ul>
+          <p className={overviewStyles.mutedText}>
+            Functions that were skipped or failed scoring are reported as
+            insufficient evidence and not scored.
+          </p>
         </Card>
 
         <Card padding="lg">

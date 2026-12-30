@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "model_version": "cag-gnn-v1",
-  "duration_seconds": 69.43,
+  "duration_seconds": 73.97,
   "config": {
     "schema_version": 1,
     "model_version": "cag-gnn-v1",
@@ -37,9 +37,20 @@
     "classifier_hidden_dim": 64,
     "vocab_size": 5004
   },
+  "calibration": {
+    "method": "temperature_scaling",
+    "fitted_on": "validation",
+    "temperature": 3.894711,
+    "objective": "minimize validation binary cross-entropy (negative log-likelihood) of sigmoid(logit / temperature)",
+    "formula": "p = sigmoid(logit / temperature)",
+    "applied_in": [
+      "validation/test evaluation metrics in metrics.json",
+      "backend TorchScorer inference (app/analysis/ml/predict.py)"
+    ]
+  },
   "thresholds": {
-    "low_max": 0.01,
-    "high_min": 0.09,
+    "low_max": 0.46,
+    "high_min": 0.47,
     "selected_on": "validation"
   },
   "training_history": [
@@ -51,7 +62,7 @@
       "validation_f1_at_0_5": 0.0534,
       "validation_roc_auc": 0.5008,
       "validation_pr_auc": 0.4377,
-      "epoch_seconds": 3.09,
+      "epoch_seconds": 2.51,
       "improved": true
     },
     {
@@ -62,7 +73,7 @@
       "validation_f1_at_0_5": 0.0,
       "validation_roc_auc": 0.4964,
       "validation_pr_auc": 0.4424,
-      "epoch_seconds": 2.79,
+      "epoch_seconds": 2.46,
       "improved": false
     },
     {
@@ -73,7 +84,7 @@
       "validation_f1_at_0_5": 0.469,
       "validation_roc_auc": 0.5087,
       "validation_pr_auc": 0.4418,
-      "epoch_seconds": 2.75,
+      "epoch_seconds": 2.49,
       "improved": true
     },
     {
@@ -84,7 +95,7 @@
       "validation_f1_at_0_5": 0.3695,
       "validation_roc_auc": 0.502,
       "validation_pr_auc": 0.4437,
-      "epoch_seconds": 2.6,
+      "epoch_seconds": 2.49,
       "improved": false
     },
     {
@@ -95,7 +106,7 @@
       "validation_f1_at_0_5": 0.3485,
       "validation_roc_auc": 0.5278,
       "validation_pr_auc": 0.4566,
-      "epoch_seconds": 3.02,
+      "epoch_seconds": 2.5,
       "improved": true
     },
     {
@@ -106,7 +117,7 @@
       "validation_f1_at_0_5": 0.3894,
       "validation_roc_auc": 0.5295,
       "validation_pr_auc": 0.4568,
-      "epoch_seconds": 2.59,
+      "epoch_seconds": 2.47,
       "improved": true
     },
     {
@@ -117,7 +128,7 @@
       "validation_f1_at_0_5": 0.5451,
       "validation_roc_auc": 0.5227,
       "validation_pr_auc": 0.448,
-      "epoch_seconds": 3.07,
+      "epoch_seconds": 2.45,
       "improved": false
     },
     {
@@ -128,7 +139,7 @@
       "validation_f1_at_0_5": 0.4459,
       "validation_roc_auc": 0.5164,
       "validation_pr_auc": 0.4458,
-      "epoch_seconds": 2.83,
+      "epoch_seconds": 2.46,
       "improved": false
     },
     {
@@ -139,7 +150,7 @@
       "validation_f1_at_0_5": 0.4202,
       "validation_roc_auc": 0.5288,
       "validation_pr_auc": 0.4531,
-      "epoch_seconds": 2.74,
+      "epoch_seconds": 2.46,
       "improved": false
     },
     {
@@ -150,7 +161,7 @@
       "validation_f1_at_0_5": 0.5006,
       "validation_roc_auc": 0.522,
       "validation_pr_auc": 0.4437,
-      "epoch_seconds": 3.03,
+      "epoch_seconds": 2.45,
       "improved": false
     },
     {
@@ -161,7 +172,7 @@
       "validation_f1_at_0_5": 0.3579,
       "validation_roc_auc": 0.5077,
       "validation_pr_auc": 0.4428,
-      "epoch_seconds": 2.65,
+      "epoch_seconds": 2.48,
       "improved": false
     },
     {
@@ -172,25 +183,25 @@
       "validation_f1_at_0_5": 0.369,
       "validation_roc_auc": 0.4986,
       "validation_pr_auc": 0.4323,
-      "epoch_seconds": 2.56,
+      "epoch_seconds": 2.48,
       "improved": false
     }
   ],
   "validation": {
-    "threshold": 0.09,
+    "threshold": 0.47,
     "metrics": {
-      "accuracy": 0.4311,
-      "precision": 0.4311,
-      "recall": 1.0,
-      "f1": 0.6025,
+      "accuracy": 0.5311,
+      "precision": 0.4643,
+      "recall": 0.5696,
+      "f1": 0.5116,
       "roc_auc": 0.5295,
       "pr_auc": 0.4568,
-      "brier": 0.2645,
+      "brier": 0.2471,
       "confusion_matrix": {
-        "tn": 0,
-        "fp": 512,
-        "fn": 0,
-        "tp": 388
+        "tn": 257,
+        "fp": 255,
+        "fn": 167,
+        "tp": 221
       }
     },
     "support": {
@@ -206,7 +217,7 @@
         "f1": 0.3894,
         "roc_auc": 0.5295,
         "pr_auc": 0.4568,
-        "brier": 0.2645,
+        "brier": 0.2471,
         "confusion_matrix": {
           "tn": 354,
           "fp": 158,
@@ -218,6 +229,69 @@
         "positive": 388,
         "negative": 512,
         "total": 900
+      }
+    },
+    "band_counts": {
+      "low": 356,
+      "medium": 68,
+      "high": 476
+    },
+    "per_project": {
+      "FFmpeg": {
+        "threshold": 0.47,
+        "metrics": {
+          "accuracy": 0.5189,
+          "precision": 0.5171,
+          "recall": 0.7516,
+          "f1": 0.6127,
+          "roc_auc": 0.5311,
+          "pr_auc": 0.554,
+          "brier": 0.2493,
+          "confusion_matrix": {
+            "tn": 44,
+            "fp": 113,
+            "fn": 40,
+            "tp": 121
+          }
+        },
+        "support": {
+          "positive": 161,
+          "negative": 157,
+          "total": 318
+        },
+        "band_counts": {
+          "low": 63,
+          "medium": 21,
+          "high": 234
+        }
+      },
+      "qemu": {
+        "threshold": 0.47,
+        "metrics": {
+          "accuracy": 0.5378,
+          "precision": 0.4132,
+          "recall": 0.4405,
+          "f1": 0.4264,
+          "roc_auc": 0.4989,
+          "pr_auc": 0.3889,
+          "brier": 0.246,
+          "confusion_matrix": {
+            "tn": 213,
+            "fp": 142,
+            "fn": 127,
+            "tp": 100
+          }
+        },
+        "support": {
+          "positive": 227,
+          "negative": 355,
+          "total": 582
+        },
+        "band_counts": {
+          "low": 293,
+          "medium": 47,
+          "high": 242
+        }
       }
     },
     "baseline_majority": {
@@ -240,26 +314,114 @@
     }
   },
   "test": {
-    "threshold": 0.09,
+    "threshold": 0.47,
     "metrics": {
-      "accuracy": 0.4422,
-      "precision": 0.4416,
-      "recall": 1.0,
-      "f1": 0.6127,
+      "accuracy": 0.5078,
+      "precision": 0.4523,
+      "recall": 0.5491,
+      "f1": 0.496,
       "roc_auc": 0.5311,
       "pr_auc": 0.4707,
-      "brier": 0.2633,
+      "brier": 0.2471,
       "confusion_matrix": {
-        "tn": 1,
-        "fp": 502,
-        "fn": 0,
-        "tp": 397
+        "tn": 239,
+        "fp": 264,
+        "fn": 179,
+        "tp": 218
       }
     },
     "support": {
       "positive": 397,
       "negative": 503,
       "total": 900
+    },
+    "band_counts": {
+      "low": 341,
+      "medium": 77,
+      "high": 482
+    },
+    "per_project": {
+      "FFmpeg": {
+        "threshold": 0.47,
+        "metrics": {
+          "accuracy": 0.4637,
+          "precision": 0.4716,
+          "recall": 0.6879,
+          "f1": 0.5596,
+          "roc_auc": 0.4725,
+          "pr_auc": 0.4772,
+          "brier": 0.2541,
+          "confusion_matrix": {
+            "tn": 39,
+            "fp": 121,
+            "fn": 49,
+            "tp": 108
+          }
+        },
+        "support": {
+          "positive": 157,
+          "negative": 160,
+          "total": 317
+        },
+        "band_counts": {
+          "low": 64,
+          "medium": 24,
+          "high": 229
+        }
+      },
+      "qemu": {
+        "threshold": 0.47,
+        "metrics": {
+          "accuracy": 0.5317,
+          "precision": 0.4348,
+          "recall": 0.4583,
+          "f1": 0.4462,
+          "roc_auc": 0.5468,
+          "pr_auc": 0.4599,
+          "brier": 0.2432,
+          "confusion_matrix": {
+            "tn": 200,
+            "fp": 143,
+            "fn": 130,
+            "tp": 110
+          }
+        },
+        "support": {
+          "positive": 240,
+          "negative": 343,
+          "total": 583
+        },
+        "band_counts": {
+          "low": 277,
+          "medium": 53,
+          "high": 253
+        }
+      }
+    },
+    "bootstrap_confidence_intervals": {
+      "confidence_level": 0.95,
+      "n_resamples": 1000,
+      "seed": 42,
+      "unit": "held-out test function (resampled with replacement)",
+      "method": "percentile bootstrap",
+      "metrics": {
+        "accuracy": {
+          "lower": 0.4744,
+          "upper": 0.5389
+        },
+        "f1": {
+          "lower": 0.4529,
+          "upper": 0.5343
+        },
+        "roc_auc": {
+          "lower": 0.491,
+          "upper": 0.5678
+        },
+        "pr_auc": {
+          "lower": 0.4261,
+          "upper": 0.5257
+        }
+      }
     },
     "baseline_majority": {
       "predicted_label": 0,
@@ -279,15 +441,124 @@
         "total": 900
       }
     },
+    "baseline_bag_of_tokens_logistic": {
+      "description": "L2-regularized logistic regression over binary bag-of-tokens presence features from the training vocabulary (no graph edges, kinds or pretrained model; deterministic full-batch Adam).",
+      "hyperparameters": {
+        "iterations": 400,
+        "learning_rate": 0.05,
+        "l2": 0.0001,
+        "features": "binary bag of graph-node tokens from training vocabulary (specials excluded)",
+        "feature_dim": 5004
+      },
+      "threshold_selection_split": "validation",
+      "thresholds": {
+        "low_max": 0.39,
+        "high_min": 0.4,
+        "selected_on": "validation"
+      },
+      "selected_threshold": 0.4,
+      "validation_at_0_5": {
+        "threshold": 0.5,
+        "metrics": {
+          "accuracy": 0.5322,
+          "precision": 0.4571,
+          "recall": 0.4536,
+          "f1": 0.4554,
+          "roc_auc": 0.5332,
+          "pr_auc": 0.4753,
+          "brier": 0.3167,
+          "confusion_matrix": {
+            "tn": 303,
+            "fp": 209,
+            "fn": 212,
+            "tp": 176
+          }
+        },
+        "support": {
+          "positive": 388,
+          "negative": 512,
+          "total": 900
+        }
+      },
+      "validation_at_selected_threshold": {
+        "threshold": 0.4,
+        "metrics": {
+          "accuracy": 0.5333,
+          "precision": 0.4662,
+          "recall": 0.5696,
+          "f1": 0.5128,
+          "roc_auc": 0.5332,
+          "pr_auc": 0.4753,
+          "brier": 0.3167,
+          "confusion_matrix": {
+            "tn": 259,
+            "fp": 253,
+            "fn": 167,
+            "tp": 221
+          }
+        },
+        "support": {
+          "positive": 388,
+          "negative": 512,
+          "total": 900
+        }
+      },
+      "test_at_0_5": {
+        "threshold": 0.5,
+        "metrics": {
+          "accuracy": 0.5356,
+          "precision": 0.4718,
+          "recall": 0.4433,
+          "f1": 0.4571,
+          "roc_auc": 0.5218,
+          "pr_auc": 0.4646,
+          "brier": 0.323,
+          "confusion_matrix": {
+            "tn": 306,
+            "fp": 197,
+            "fn": 221,
+            "tp": 176
+          }
+        },
+        "support": {
+          "positive": 397,
+          "negative": 503,
+          "total": 900
+        }
+      },
+      "test_at_selected_threshold": {
+        "threshold": 0.4,
+        "metrics": {
+          "accuracy": 0.5211,
+          "precision": 0.4638,
+          "recall": 0.5491,
+          "f1": 0.5029,
+          "roc_auc": 0.5218,
+          "pr_auc": 0.4646,
+          "brier": 0.323,
+          "confusion_matrix": {
+            "tn": 251,
+            "fp": 252,
+            "fn": 179,
+            "tp": 218
+          }
+        },
+        "support": {
+          "positive": 397,
+          "negative": 503,
+          "total": 900
+        }
+      }
+    },
     "ablation_ast_only": {
-      "accuracy": 0.4411,
-      "f1": 0.6122,
+      "accuracy": 0.48,
+      "f1": 0.4633,
       "roc_auc": 0.4901
     },
     "evaluated_once_after_threshold_selection": true
   },
   "error_analysis": {
-    "test_misclassified_count": 502,
+    "test_misclassified_count": 443,
     "false_positives": [
       {
         "id": "9625:1:kvm_s390_vcpu_interrupt_post_load",
@@ -298,7 +569,7 @@
         "target": 0,
         "predicted": 1,
         "error_type": "false_positive",
-        "risk_probability": 0.7801,
+        "risk_probability": 0.5806,
         "node_count": 13,
         "total_edges": 54
       },
@@ -311,7 +582,7 @@
         "target": 0,
         "predicted": 1,
         "error_type": "false_positive",
-        "risk_probability": 0.7663,
+        "risk_probability": 0.5756,
         "node_count": 31,
         "total_edges": 138
       },
@@ -324,7 +595,7 @@
         "target": 0,
         "predicted": 1,
         "error_type": "false_positive",
-        "risk_probability": 0.749,
+        "risk_probability": 0.5697,
         "node_count": 75,
         "total_edges": 388
       },
@@ -337,7 +608,7 @@
         "target": 0,
         "predicted": 1,
         "error_type": "false_positive",
-        "risk_probability": 0.7445,
+        "risk_probability": 0.5682,
         "node_count": 30,
         "total_edges": 142
       },
@@ -350,16 +621,82 @@
         "target": 0,
         "predicted": 1,
         "error_type": "false_positive",
-        "risk_probability": 0.7435,
+        "risk_probability": 0.5679,
         "node_count": 40,
         "total_edges": 195
       }
     ],
-    "false_negatives": []
+    "false_negatives": [
+      {
+        "id": "630:1:bdrv_get_backing_filename",
+        "project": "qemu",
+        "function_name": "bdrv_get_backing_filename",
+        "start_line": 1,
+        "end_line": 17,
+        "target": 1,
+        "predicted": 0,
+        "error_type": "false_negative",
+        "risk_probability": 0.3738,
+        "node_count": 5,
+        "total_edges": 19
+      },
+      {
+        "id": "14255:1:nbd_refresh_limits",
+        "project": "qemu",
+        "function_name": "nbd_refresh_limits",
+        "start_line": 1,
+        "end_line": 9,
+        "target": 1,
+        "predicted": 0,
+        "error_type": "false_negative",
+        "risk_probability": 0.3756,
+        "node_count": 4,
+        "total_edges": 9
+      },
+      {
+        "id": "5327:1:ff_mlp_calculate_parity",
+        "project": "FFmpeg",
+        "function_name": "ff_mlp_calculate_parity",
+        "start_line": 1,
+        "end_line": 30,
+        "target": 1,
+        "predicted": 0,
+        "error_type": "false_negative",
+        "risk_probability": 0.3777,
+        "node_count": 10,
+        "total_edges": 40
+      },
+      {
+        "id": "3538:1:typhoon_init",
+        "project": "qemu",
+        "function_name": "typhoon_init",
+        "start_line": 1,
+        "end_line": 223,
+        "target": 1,
+        "predicted": 0,
+        "error_type": "false_negative",
+        "risk_probability": 0.3804,
+        "node_count": 43,
+        "total_edges": 158
+      },
+      {
+        "id": "841:1:qemu_chr_be_write",
+        "project": "qemu",
+        "function_name": "qemu_chr_be_write",
+        "start_line": 1,
+        "end_line": 7,
+        "target": 1,
+        "predicted": 0,
+        "error_type": "false_negative",
+        "risk_probability": 0.3841,
+        "node_count": 3,
+        "total_edges": 7
+      }
+    ]
   },
   "ablation_ast_only": {
-    "accuracy": 0.4411,
-    "f1": 0.6122,
+    "accuracy": 0.48,
+    "f1": 0.4633,
     "roc_auc": 0.4901
   },
   "artifact_dir": "ml\\artifacts\\cag-gnn-v1"

@@ -16,8 +16,12 @@ export const FUNCTION_STATUS_LABELS: Readonly<Record<FunctionStatus, string>> = 
 export const RISK_BAND_LABELS: Readonly<Record<RiskBand, string>> = {
   low: "Low risk",
   medium: "Medium risk",
-  high: "High risk",
+  high: "High (demo)",
 };
+
+/** Shared caveat shown next to risk-band summaries and tables. */
+export const RISK_BAND_DEMO_CAVEAT =
+  "Demo signal: on its held-out test split the bundled cag-gnn-v1 model performs near random (ROC-AUC 0.53, 95% CI 0.49\u20130.57; accuracy 0.51; F1 0.50) and scores below the majority-class baseline (accuracy 0.56). Risk bands are not a working vulnerability detector.";
 
 export const NODE_KIND_LABELS: Readonly<Record<NodeKind, string>> = {
   entry: "Entry",

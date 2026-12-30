@@ -48,10 +48,11 @@ REPORT_STATEMENT = (
     "CAG risk scores are function-level security-defect risk signals from the "
     "CAG GNN; they are not CWE classifications or proof of exploitability. "
     "Measured performance of the bundled CAG-GNN model on its held-out test "
-    "split is near random (ROC-AUC 0.5311) and its accuracy (0.4422) is below "
-    "the majority-class baseline (0.5589), so risk bands are a demonstration "
-    "signal rather than a working vulnerability detector. Skipped functions are "
-    "reported explicitly."
+    "split is near random (ROC-AUC 0.5311, 95% CI 0.4910-0.5678; accuracy "
+    "0.5078; F1 0.4960) and its accuracy is below the majority-class baseline "
+    "(0.5589), so risk bands are a demonstration signal rather than a working "
+    "vulnerability detector. Functions that were skipped or failed scoring are "
+    "shown as insufficient evidence and not scored."
 )
 
 STANDARD_LIMITATIONS: tuple[str, ...] = (

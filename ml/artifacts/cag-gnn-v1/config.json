@@ -31,5 +31,16 @@
   "num_layers": 2,
   "dropout": 0.2,
   "classifier_hidden_dim": 64,
-  "vocab_size": 5004
+  "vocab_size": 5004,
+  "calibration": {
+    "method": "temperature_scaling",
+    "fitted_on": "validation",
+    "temperature": 3.894711,
+    "objective": "minimize validation binary cross-entropy (negative log-likelihood) of sigmoid(logit / temperature)",
+    "formula": "p = sigmoid(logit / temperature)",
+    "applied_in": [
+      "validation/test evaluation metrics in metrics.json",
+      "backend TorchScorer inference (app/analysis/ml/predict.py)"
+    ]
+  }
 }

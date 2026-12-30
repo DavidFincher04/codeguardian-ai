@@ -621,7 +621,7 @@ export function ReportTab({ scanId }: ReportTabProps) {
               </div>
               <div>
                 <dt>Model version</dt>
-                <dd className={styles.mono}>{scan.model_version ?? "—"}</dd>
+                <dd className={styles.mono}>{scan.model_version ?? "Not scored"}</dd>
               </div>
               <div>
                 <dt>Graph mode</dt>
@@ -763,13 +763,23 @@ export function ReportTab({ scanId }: ReportTabProps) {
                     </span>
                   </li>
                 ))}
+                <li className={styles.countItem}>
+                  <RiskBandBadge band={null} size="sm" />
+                  <span className={styles.countValue}>
+                    {(summary.functions_skipped ?? 0) +
+                      (summary.functions_failed ?? 0)}
+                  </span>
+                </li>
               </ul>
               <p className={styles.muted} style={{ marginTop: "var(--space-2)" }}>
-                Risk bands are security-defect risk signals, not CWE
-                predictions or exploit proofs. On its held-out test split the
-                bundled cag-gnn-v1 model performs near random (ROC-AUC 0.53)
-                and scores below the majority-class baseline; treat bands as a
-                demonstration signal, not a working detector.
+                <strong>Demo signal:</strong> risk bands are security-defect
+                risk signals, not CWE predictions or exploit proofs. On its
+                held-out test split the bundled cag-gnn-v1 model performs near
+                random (ROC-AUC 0.53, 95% CI 0.49&ndash;0.57; accuracy 0.51;
+                F1 0.50) and scores below the majority-class baseline (accuracy
+                0.56); treat bands as a demonstration signal, not a working
+                detector. Skipped or failed functions are shown as insufficient
+                evidence and not scored.
               </p>
             </div>
 
@@ -984,7 +994,7 @@ function ReportPreview({ report }: ReportPreviewProps) {
                   <span className={styles.functionLocation}>
                     {functionLocation(fn)}
                   </span>
-                  {fn.status === "scored" && fn.risk_band ? (
+                  {fn.status === "scored" ? (
                     <RiskBandBadge
                       band={fn.risk_band}
                       probability={fn.risk_probability}
@@ -992,7 +1002,7 @@ function ReportPreview({ report }: ReportPreviewProps) {
                     />
                   ) : (
                     <Badge tone="neutral" size="sm">
-                      {fn.status}
+                      Not scored
                     </Badge>
                   )}
                   <span className={styles.functionLocation}>
@@ -1049,7 +1059,7 @@ function ReportPreview({ report }: ReportPreviewProps) {
           <div>
             <dt>Model version:</dt>
             <dd className={styles.mono}>
-              {report.methodology.model_version ?? "—"}
+              {report.methodology.model_version ?? "Not scored"}
             </dd>
           </div>
           <div>

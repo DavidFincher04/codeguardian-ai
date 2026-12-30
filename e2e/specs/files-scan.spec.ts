@@ -100,7 +100,7 @@ test.describe("File-upload scan journey", () => {
     await expect(
       page.getByText("This function was skipped by risk scoring"),
     ).toBeVisible();
-    await expect(page.getByText("Not assigned", { exact: true })).toBeVisible();
+    await expect(page.getByText("Insufficient evidence").first()).toBeVisible();
     await page.getByRole("button", { name: "Close function details" }).click();
     await expect(
       page.getByRole("heading", { name: "cleanup_example", level: 3 }),
@@ -165,7 +165,7 @@ test.describe("File-upload scan journey", () => {
     await expect(page.getByText("0.5311").first()).toBeVisible({
       timeout: 30_000,
     });
-    await expect(page.getByText("0.4422").first()).toBeVisible();
+    await expect(page.getByText("0.5078").first()).toBeVisible();
     await expect(
       page.getByText(/demonstration signal only, not a working vulnerability detector/).first(),
     ).toBeVisible();

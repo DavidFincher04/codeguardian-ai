@@ -28,6 +28,7 @@ import {
   formatRiskPercent,
   formatRiskProbability,
   NODE_KIND_LABELS,
+  RISK_BAND_DEMO_CAVEAT,
   summarizeTopNode,
 } from "./format";
 import styles from "./FunctionsTab.module.css";
@@ -110,7 +111,7 @@ function FunctionDetailPanel({
               <Badge tone={statusTone(fn.status)} size="sm">
                 {FUNCTION_STATUS_LABELS[fn.status] ?? fn.status}
               </Badge>
-              {fn.risk_band && <RiskBandBadge band={fn.risk_band} size="sm" />}
+              <RiskBandBadge band={fn.risk_band} size="sm" />
             </div>
             <h3
               id={titleId}
@@ -145,13 +146,13 @@ function FunctionDetailPanel({
                 {fn.risk_band ? (
                   <RiskBandBadge band={fn.risk_band} size="sm" />
                 ) : (
-                  <span className={styles.muted}>Not assigned</span>
+                  <span className={styles.muted}>Insufficient evidence</span>
                 )}
               </span>
               <span className={styles.metaItem}>
                 <span className={styles.metaLabel}>Model</span>{" "}
                 <code className={styles.monoTag}>
-                  {fn.model_version ?? "Not available"}
+                  {fn.model_version ?? "Not scored"}
                 </code>
               </span>
             </p>
@@ -379,6 +380,7 @@ export function FunctionsTab({ scanId, scanStatus }: FunctionsTabProps) {
             Function-level risk scoring results. Select a function to inspect
             its diagnostics, top attention nodes and function graph.
           </p>
+          <p className={styles.tabHint}>{RISK_BAND_DEMO_CAVEAT}</p>
         </div>
       </div>
 
@@ -492,7 +494,7 @@ export function FunctionsTab({ scanId, scanStatus }: FunctionsTabProps) {
                             <RiskBandBadge band={fn.risk_band} size="sm" />
                           ) : (
                             <span className={styles.muted}>
-                              {"\u2014"}
+                              Insufficient evidence
                             </span>
                           )}
                         </td>

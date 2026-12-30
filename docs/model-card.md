@@ -10,9 +10,13 @@ by `GET /meta/model-card`.
 - **title**: CodeGuardian AI CAG-GNN v1 — function-level security-defect risk scorer
 - **summary**: Pure-PyTorch relation-aware graph neural network over
   statement-level control-attention graphs (CAG) built from C/C++ functions. It
-  outputs a calibrated-style risk probability and node attention weights for
-  security-defect risk; it is a research prototype trained on the Devign
-  (CodeXGLUE) dataset and is not a per-CWE detector or proof of exploitability.
+  outputs a risk probability after scalar temperature scaling fitted on
+  validation (`T = 3.894711`; `p = sigmoid(logit / T)`) and node attention
+  weights for security-defect risk; it is a research prototype trained on the
+  Devign (CodeXGLUE) dataset and is not a per-CWE detector or proof of
+  exploitability. On the held-out test split performance is near random
+  (ROC-AUC 0.5311, PR-AUC 0.4707, accuracy 0.5078 vs majority-class 0.5589);
+  treat risk bands as demonstration signals only.
 
 ## Intended use
 
@@ -69,30 +73,60 @@ proof, automated blocking, compliance or any production security decision.
 | learning_rate | 0.0005 |
 | parameters | 242,114 |
 | hardware | CPU (AMD64, 1 torch threads), torch 2.16.0+cpu |
-| selected_threshold | 0.09 |
+| selected_threshold | 0.47 |
+
+## Calibration and thresholds
+
+- **Calibration**: scalar temperature scaling fitted on validation logits only
+  (`T = 3.894711`), minimising validation binary cross-entropy of
+  `p = sigmoid(logit / T)`. The temperature is stored in
+  `ml/artifacts/cag-gnn-v1/config.json` under `calibration` and applied by
+  `backend/app/analysis/ml/predict.py` at inference.
+- **Thresholds** (selected on validation only; stored in `thresholds.json`):
+  `low_max = 0.46`, `high_min = 0.47`.
+  - `high_min = 0.47` maximises balanced accuracy `(TPR + TNR) / 2` on the
+    validation threshold grid 0.01..0.99; ties break toward higher
+    positive-class F1 then the higher threshold.
+  - `low_max = 0.46` maximises negative-class F1 on the validation grid strictly
+    below `high_min`; ties break toward larger negative coverage then the lower
+    threshold.
+- **Band rule**: `p < 0.46` → `low`; `0.46 ≤ p < 0.47` → `medium`;
+  `p ≥ 0.47` → `high`.
 
 ## Evaluation
 
 Evaluated on the held-out **test** split (900 functions), once after
-validation-only threshold selection.
+validation-only calibration and threshold selection.
 
 | Metric | Value |
 | --- | ---: |
-| accuracy | 0.4422 |
-| precision | 0.4416 |
-| recall | 1.0000 |
-| f1 | 0.6127 |
+| accuracy | 0.5078 |
+| precision | 0.4523 |
+| recall | 0.5491 |
+| f1 | 0.4960 |
 | roc_auc | 0.5311 |
 | pr_auc | 0.4707 |
-| brier | 0.2633 |
-| confusion_matrix | TN 1 / FP 502 / FN 0 / TP 397 |
+| brier | 0.2471 |
+| confusion_matrix | TN 239 / FP 264 / FN 179 / TP 218 |
 
-- **baseline_majority**: accuracy 0.5589, f1 0.0000
-- **ablation_ast_only**: accuracy 0.4411, f1 0.6122, roc_auc 0.4901
+- **bootstrap 95% CIs** (1000 resamples, seed 42, unit = held-out test
+  function, percentile bootstrap):
+  - accuracy 0.4744–0.5389
+  - F1 0.4529–0.5343
+  - ROC-AUC 0.4910–0.5678
+  - PR-AUC 0.4261–0.5257
+- **baseline_majority** (predict 0): accuracy 0.5589, F1 0.0000
+- **baseline_bag_of_tokens_logistic** (validation-selected threshold 0.40):
+  accuracy 0.5211, F1 0.5029, ROC-AUC 0.5218, PR-AUC 0.4646; at threshold 0.5:
+  accuracy 0.5356, F1 0.4571.
+- **ablation_ast_only**: accuracy 0.4800, F1 0.4633, ROC-AUC 0.4901
+- **test band counts**: low 341 / medium 77 / high 482.
 
 Free-text summary: ranking quality is near random on this grouped split
-(ROC-AUC 0.5311); at threshold 0.09 the model predicts high risk for 899 of 900
-test functions. See `docs/evaluation-report.md` for the full analysis.
+(ROC-AUC 0.5311, 95% CI 0.4910–0.5678); accuracy 0.5078 (95% CI
+0.4744–0.5389) is below the majority-class baseline (0.5589) and the
+bag-of-tokens logistic baseline (0.5211). See `docs/evaluation-report.md` for
+the full analysis.
 
 ## Limitations
 
@@ -111,13 +145,21 @@ test functions. See `docs/evaluation-report.md` for the full analysis.
 - The model uses a compact pure-PyTorch implementation (token/kind embeddings,
   two relation-aware GIN layers, attention pooling) with no pretrained code
   model or LLM; graph mode is `full` but omits pointer/field/array data flow.
-- Threshold bands were selected on the validation split only; the test split was
-  evaluated once and no test-set tuning was performed.
-- Measured performance on the held-out test split is near random (ROC-AUC
-  0.5311, PR-AUC 0.4707): at the validation-selected threshold 0.09 the model
-  labels 899 of 900 test functions high risk (accuracy 0.4422, below the
-  majority-class baseline accuracy of 0.5589). Treat the risk score as a
-  demonstration signal only, not a working vulnerability detector.
+- Risk thresholds (`low_max = 0.46`, `high_min = 0.47`) were selected on the
+  validation split only: `high_min` maximises balanced accuracy and `low_max`
+  maximises negative-class F1 below `high_min`. Scalar temperature calibration
+  (`T = 3.894711`) was also fitted on validation logits only; the test split was
+  evaluated once after both were frozen.
+- Scalar temperature scaling improves probability log-loss only; it does not
+  make the near-random ranking informative, so probabilities must not be read as
+  reliable defect likelihoods.
+- Measured held-out test performance is near random: ROC-AUC 0.5311 (95%
+  bootstrap CI 0.4910–0.5678), PR-AUC 0.4707 (95% CI 0.4261–0.5257), accuracy
+  0.5078 (95% CI 0.4744–0.5389), F1 0.4960 (95% CI 0.4529–0.5343). Accuracy is
+  below the majority-class baseline (0.5589) and the bag-of-tokens logistic
+  baseline (0.5211); treat risk bands as a demonstration signal rather than a
+  working vulnerability detector. Per-project (FFmpeg/QEMU) results and baseline
+  details are in `metrics.json`.
 
 ## Citation
 

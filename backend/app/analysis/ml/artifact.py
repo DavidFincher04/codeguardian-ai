@@ -159,6 +159,21 @@ def _validate_config(config: Any, vocab_size: int) -> dict[str, Any]:
         raise ModelUnavailable("model config field is invalid: dropout")
     if "vocab_size" in config and config["vocab_size"] != vocab_size:
         raise ModelUnavailable("model config vocabulary size does not match vocab.json")
+    calibration = config.get("calibration")
+    if not isinstance(calibration, dict):
+        raise ModelUnavailable("model config calibration metadata is missing")
+    if calibration.get("method") != "temperature_scaling":
+        raise ModelUnavailable("model config calibration method is not supported")
+    if calibration.get("fitted_on") != "validation":
+        raise ModelUnavailable("model config calibration must be fitted on validation")
+    temperature = calibration.get("temperature")
+    if (
+        not isinstance(temperature, (int, float))
+        or isinstance(temperature, bool)
+        or not math.isfinite(float(temperature))
+        or float(temperature) <= 0.0
+    ):
+        raise ModelUnavailable("model config calibration temperature is invalid")
     return config
 
 

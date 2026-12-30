@@ -182,12 +182,15 @@ PostgreSQL 16 via SQLAlchemy 2 + psycopg 3. Five tables:
   Missing, corrupt or tampered artifacts raise `ModelUnavailable`; functions are then stored as
   `skipped` with `MODEL_UNAVAILABLE` rather than receiving fake scores.
 - `predict.py` (`TorchScorer.score_graphs`) runs batched inference under `inference_mode()`,
-  preserves input order, returns a probability, a risk band from artifact thresholds
-  (`low < 0.01 ≤ medium < 0.09 ≤ high`) and attention normalized to sum to 1 per graph.
+  applies the validation-fitted temperature from `config.json` (`p = sigmoid(logit / T)`,
+  `T = 3.894711`), preserves input order, returns a probability, a risk band from artifact
+  thresholds (`low < 0.46 ≤ medium < 0.47 ≤ high`) and attention normalized to sum to 1 per
+  graph.
 - `model.py` is the shared `CagGnn` definition (token/kind embeddings, two relation-aware GIN
   layers with `index_add_`, attention pooling, classifier). 242,114 parameters; no network.
-- **Model quality caveat:** test ROC-AUC 0.5311, accuracy 0.4422 below the 0.5589 majority
-  baseline, 899/900 test functions high. See `docs/evaluation-report.md` and `docs/model-card.md`.
+- **Model quality caveat:** test ROC-AUC 0.5311 (95% CI 0.4910–0.5678), accuracy 0.5078 below
+  the 0.5589 majority baseline and 0.5211 bag-of-tokens logistic baseline; test bands low 341 /
+  medium 77 / high 482. See `docs/evaluation-report.md` and `docs/model-card.md`.
 
 ### 2.9 Reports, analytics, methodology (`backend/app/reports/`, `services/`)
 
@@ -267,7 +270,7 @@ response model → JSON with error envelope on any failure.
 | A-3 | **Zero-budget tools only**: Bandit, Semgrep OSS local rules, PyTorch CPU, PostgreSQL, free CI runners | No paid APIs or LLM calls; deterministic and reproducible | Curated 18 Semgrep rules (subset, not full taint analysis); no pretrained code model |
 | A-4 | **No code execution**; submitted code is staged as text in a temp dir | Security and ethics of a student prototype; static analysis only | No compile/run feedback; Semgrep/Bandit parse text only; NUL/binary rejected |
 | A-5 | **CAG full mode with labelled `lite` fallback**, unsupported functions skipped | Statement-level graph needs representable control structure; faking graphs would be dishonest | `goto`/some constructs are skipped with `UNSUPPORTED_CONSTRUCT`; pointer/field/array data flow omitted |
-| A-6 | **Honest model caveat everywhere** (model card, report statement, landing, report tab, README) | Test metrics are near random (ROC-AUC 0.5311, accuracy 0.4422 < 0.5589 majority) | Scores are shown as a demonstration signal; functions still get `high` bands from threshold 0.09, explicitly explained |
+| A-6 | **Honest model caveat everywhere** (model card, report statement, landing, report tab, README) | Test metrics are near random (ROC-AUC 0.5311, accuracy 0.5078 < 0.5589 majority; bag-of-tokens baseline 0.5211) | Scores are shown as a demonstration signal; high bands read `High (demo)`, null bands/skipped functions show `Insufficient evidence`/`Not scored` |
 | A-7 | **Artifact manifest hash verification** at load | Detect missing/corrupt/tampered artifacts without network | Tampered artifact → `MODEL_UNAVAILABLE`/skipped functions, never silent bad scores; `metrics.json`/`model-card.json` not self-hashed |
 | A-8 | **Deterministic explanations and reports**, no LLM | Reproducible, free, testable, no hallucinated advice | Explanation text is rule-level, not context-aware; HTML report is print-to-PDF only (no server-side PDF) |
 | A-9 | **HTML report is self-contained** with inline CSS, no scripts, no external URLs, escaped text | Printable offline artifact that works under CSP | PDF quality depends on the browser print dialog; cross-browser print not pixel-verified |

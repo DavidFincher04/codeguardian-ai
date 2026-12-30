@@ -380,7 +380,7 @@ export function ScanWorkspacePage() {
             </div>
             <div className={styles.metaItem}>
               <dt>Model</dt>
-              <dd>{scan.model_version ?? "Not available"}</dd>
+              <dd>{scan.model_version ?? "Not scored"}</dd>
             </div>
           </dl>
         }

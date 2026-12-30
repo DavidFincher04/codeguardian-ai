@@ -327,6 +327,9 @@ describe("ScanWorkspacePage", () => {
     expect(
       screen.getByRole("heading", { name: "Functions by risk band" }),
     ).toBeInTheDocument();
+    expect(screen.getByText(/Demo signal:/)).toBeInTheDocument();
+    expect(screen.getByText("High (demo)")).toBeInTheDocument();
+    expect(screen.getByText("Insufficient evidence")).toBeInTheDocument();
     expect(
       screen.getByRole("heading", { name: "Top CWEs" }),
     ).toBeInTheDocument();

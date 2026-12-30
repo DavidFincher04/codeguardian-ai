@@ -12,8 +12,9 @@ shows analytics and exports JSON / printable HTML reports.
 >
 > **Honest headline:** static analysis findings are real deterministic rule matches. The CAG-GNN
 > risk score is a **demonstration signal, not a working vulnerability detector** — on its held-out
-> test split it is near random (ROC-AUC 0.5311, accuracy 0.4422, below the 0.5589 majority-class
-> baseline). The UI, reports and model card say so everywhere the score appears.
+> test split it is near random (ROC-AUC 0.5311, 95% CI 0.4910–0.5678; accuracy 0.5078, below
+> the 0.5589 majority-class baseline). The UI, reports and model card say so everywhere the score
+> appears.
 
 ## Three layers
 
@@ -278,13 +279,20 @@ notes below.
   the cap, 5,745 `PARSE_FAILED`, 3,878 `UNSUPPORTED_CONSTRUCT`, 26 `NODE_LIMIT`.
 - **Model (`cag-gnn-v1`):** pure-PyTorch relation-aware GIN (token/kind embeddings, two
   relation-aware layers, attention pooling), 242,114 parameters, CPU, seed 42, early-stopped at
-  epoch 12, validation-selected threshold `0.09` (low < 0.01, medium < 0.09, high ≥ 0.09).
-- **Held-out test metrics (900 functions, evaluated once):** accuracy **0.4422**, precision
-  0.4416, recall 1.0000, F1 0.6127, ROC-AUC **0.5311**, PR-AUC 0.4707, Brier 0.2633,
-  confusion matrix TN 1 / FP 502 / FN 0 / TP 397; majority baseline accuracy **0.5589**, F1 0.0;
-  AST-only ablation ROC-AUC 0.4901. At threshold 0.09 the model labels 899 of 900 test functions
-  high risk. This is near-random performance and is disclosed in the model card, reports, landing
-  page and methodology page. Numbers agree across `ml/artifacts/cag-gnn-v1/metrics.json`,
+  epoch 12. Scalar temperature scaling fitted on validation (`T = 3.894711`,
+  `p = sigmoid(logit / T)`) is stored in `config.json` and applied at inference. Validation-selected
+  thresholds `low_max = 0.46`, `high_min = 0.47` (low < 0.46, medium 0.46–<0.47, high ≥ 0.47):
+  `high_min` maximises balanced accuracy `(TPR + TNR) / 2` on the validation grid, `low_max`
+  maximises negative-class F1 strictly below `high_min`.
+- **Held-out test metrics (900 functions, evaluated once):** accuracy **0.5078** (95% bootstrap
+  CI 0.4744–0.5389), precision 0.4523, recall 0.5491, F1 0.4960 (95% CI 0.4529–0.5343), ROC-AUC
+  **0.5311** (95% CI 0.4910–0.5678), PR-AUC 0.4707 (95% CI 0.4261–0.5257), Brier 0.2471,
+  confusion matrix TN 239 / FP 264 / FN 179 / TP 218; test bands low 341 / medium 77 / high 482.
+  Baselines: majority accuracy **0.5589**; bag-of-tokens logistic (validation threshold 0.40)
+  accuracy 0.5211, F1 0.5029, ROC-AUC 0.5218, PR-AUC 0.4646; AST-only ablation accuracy 0.4800,
+  F1 0.4633, ROC-AUC 0.4901. Per-project test ROC-AUC: FFmpeg 0.4725 (317 functions), qemu 0.5468
+  (583 functions). This is near-random performance and is disclosed in the model card, reports,
+  landing page and methodology page. Numbers agree across `ml/artifacts/cag-gnn-v1/metrics.json`,
   `model-card.json`, `docs/model-card.md` and `docs/evaluation-report.md`.
 - **Artifact files** (`ml/artifacts/cag-gnn-v1/`): `model.pt`, `vocab.json`, `config.json`,
   `thresholds.json`, `metrics.json`, `model-card.json`, `manifest.json`. `manifest.json` holds
@@ -295,8 +303,8 @@ notes below.
   |---|---|
   | `model.pt` | `fa3846d229d0…` |
   | `vocab.json` | `c2e6723a8467…` |
-  | `config.json` | `88a53ecf4c5e…` |
-  | `thresholds.json` | `3a27acb0a59a…` |
+  | `config.json` | `d36d5f0ad8ee…` |
+  | `thresholds.json` | `1f08260835f4…` |
 
   `metrics.json`, `model-card.json` and `manifest.json` are not self-hashed.
 
@@ -308,9 +316,9 @@ notes below.
 
 Recorded in W12 against a live uvicorn + PostgreSQL 16 stack with real Semgrep 1.190.0, Bandit
 1.9.4 and the committed artifact: terminal status `partial` (stage `done`, progress 100), 16
-findings (7 Bandit, 9 Semgrep), 9 C/C++ functions → 8 `scored` (all in the `high` band, because
-of the threshold caveat above) and 1 `skipped` (`buffer.c::cleanup_example`, diagnostic
-`UNSUPPORTED_CONSTRUCT` for `goto`), `graph_mode: full`, no external assets in the HTML report.
+findings (7 Bandit, 9 Semgrep), 9 C/C++ functions → 8 `scored` (4 low, 4 high) and 1 `skipped`
+(`buffer.c::cleanup_example`, diagnostic `UNSUPPORTED_CONSTRUCT` for `goto`), `graph_mode: full`,
+no external assets in the HTML report. Risk bands are demo signals (see the caveat above).
 
 ## Free deployment
 
@@ -334,8 +342,9 @@ local Compose stack (without the Cloudflare tunnel) was verified on 2026-12-30; 
 
 ## Known limitations
 
-- **GNN quality:** `cag-gnn-v1` is near random (ROC-AUC 0.5311, accuracy 0.4422 vs majority
-  0.5589) and labels almost every test function `high`; it is a research/demo signal only.
+- **GNN quality:** `cag-gnn-v1` is near random (ROC-AUC 0.5311, 95% CI 0.4910–0.5678; accuracy
+  0.5078 vs majority 0.5589, bag-of-tokens logistic 0.5211); risk bands are a research/demo
+  signal only.
 - **CAG coverage:** supported C subset; `goto`, some declarations/expressions and pointer,
   field and array data flow are omitted; unsupported functions are skipped with diagnostics.
 - **SAST scope:** 18 original Semgrep rules (9 JS/TS, 9 C/C++) plus Bandit's Python checks; this

@@ -3,7 +3,7 @@
   "files": {
     "model.pt": "fa3846d229d0ebbba300aa22287b4fcb64ad3299166798da5f4b19dd8e6d3db8",
     "vocab.json": "c2e6723a846758e7602a7dbf61a6b5393e43960fa98038ea53c1b042d6e93d4f",
-    "config.json": "88a53ecf4c5ec9dd1fbb8a84b4cee42df1a9c60bf18b053778b0ae238cb8a481",
-    "thresholds.json": "3a27acb0a59a70e5b66515489434c9262a0e178c3d7e97e625c62ca83258ab73"
+    "config.json": "d36d5f0ad8ee2973fe7e752819949832a97353bd2037595c7104aae1db40ffc2",
+    "thresholds.json": "1f08260835f44990f49c781a5d7e97e2fc0130002244f03b5c69e8a46cb7d244"
   }
 }

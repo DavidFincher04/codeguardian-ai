@@ -88,17 +88,19 @@ from a local rule index — no LLM. Submitted code is only ever read as text."
    deliberate honesty: `buffer.c::cleanup_example` is skipped with an `UNSUPPORTED_CONSTRUCT`
    diagnostic because it uses `goto`. Show the diagnostics banner.
 3. On **Overview**, show the summary: 16 findings (7 Bandit, 9 Semgrep), findings by severity,
-   source and language, top CWEs, functions by risk band, files and diagnostics.
+   source and language, top CWEs, functions by risk band (with the demo-signal caveat and the
+   "Insufficient evidence" row for skipped/failed functions), files and diagnostics.
 4. Open **Functions**. Nine C/C++ functions are listed: 8 `scored` and 1 `skipped`
-   (`cleanup_example`) with its diagnostic. Show risk band and score.
+   (`cleanup_example`, shown as "Not scored") with its diagnostic. Show risk band and score
+   (high bands read "High (demo)").
 
 **Say:** "Layer 2 starts here. Each C/C++ function is parsed into a statement-level
 Control-Attention Graph. The GNN scores each function for security-defect risk and returns
-attention weights. Eight of nine functions scored `high` — and I want to be direct about why
-that is not a success claim: on its held-out test split the model's ROC-AUC is 0.5311 and
-accuracy 0.4422, below the 0.5589 majority baseline, so at threshold 0.09 it labels almost
-everything high risk. We report it as a demonstration signal, not a working vulnerability
-detector, and the model card says exactly that."
+attention weights. Eight of nine functions scored here — four low and four high — and I want to
+be direct about why that is not a success claim: on its held-out test split the model's ROC-AUC
+is 0.5311 (95% CI 0.4910–0.5678) and accuracy 0.5078, below the 0.5589 majority baseline and a
+simple bag-of-tokens logistic baseline at 0.5211. We report risk bands as a demonstration
+signal, not a working vulnerability detector, and the model card says exactly that."
 
 `[SCREENSHOT: upload form with five fixture files]`
 `[SCREENSHOT: partial scan overview with diagnostics banner]`
@@ -146,9 +148,12 @@ and unsupported constructs are skipped, which is one reason the measured quality
 3. Open **`/methodology`**: show the live model card from
    `GET /api/v1/meta/model-card` — model version `cag-gnn-v1`, dataset provenance (Devign /
    CodeXGLUE, not redistributed), graph schema (12 node kinds, 6 edge types, builder 1.0.0),
-   training configuration, held-out metrics table (accuracy 0.4422, F1 0.6127, ROC-AUC 0.5311,
-   PR-AUC 0.4707), majority baseline 0.5589, limitations and the explicit statement that this
-   is a demonstration signal only. Show the rules summary: Bandit enabled, 18 Semgrep rules.
+   training configuration, validation-fitted temperature calibration (`T = 3.894711`),
+   validation-selected thresholds (low < 0.46, high ≥ 0.47), held-out metrics table (accuracy
+   0.5078, F1 0.4960, ROC-AUC 0.5311, PR-AUC 0.4707), bootstrap 95% CIs, majority baseline
+   0.5589, bag-of-tokens logistic baseline (accuracy 0.5211), limitations and the explicit
+   statement that this is a demonstration signal only. Show the rules summary: Bandit enabled,
+   18 Semgrep rules.
 
 **Say:** "Layer 3 is deterministic. The report is generated from stored rows, so it cannot
 invent a finding. The HTML is escaped and self-contained; the CSP allows its inline styles but
@@ -166,10 +171,11 @@ blocks scripts and external assets. Every number on this page comes from the com
 
 **Say (pick the points that match your audience):**
 
-- **Model quality:** near-random on the held-out split (ROC-AUC 0.5311, accuracy 0.4422 vs
-  majority 0.5589); 899/900 test functions labelled high at threshold 0.09. It is a research /
-  demonstration signal, not a detector, and not a CWE classifier. Improving it (better data,
-  richer CAG, stronger model) is full-project work.
+- **Model quality:** near-random on the held-out split (ROC-AUC 0.5311, 95% CI 0.4910–0.5678;
+  accuracy 0.5078 vs majority 0.5589 and bag-of-tokens logistic 0.5211; F1 0.4960; test bands
+  low 341 / medium 77 / high 482 at thresholds 0.46/0.47). It is a research / demonstration
+  signal, not a detector, and not a CWE classifier. Improving it (better data, richer CAG,
+  stronger model) is full-project work.
 - **Coverage:** 18 curated Semgrep rules (9 JS/TS, 9 C/C++) plus Bandit for Python; CAG covers a
   supported C subset and skips `goto`/unsupported constructs with diagnostics.
 - **Worker:** single in-process thread and in-memory queue; a restart marks in-flight scans

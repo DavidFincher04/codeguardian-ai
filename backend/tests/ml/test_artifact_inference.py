@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+import dataclasses
 import hashlib
 import json
 import shutil
@@ -18,12 +19,15 @@ from app.analysis.ml import (
     artifact_status,
     load_scorer,
 )
+from app.analysis.ml.artifact import load_artifact
 from app.analysis.ml.model import (
     EDGE_TYPES,
     NODE_KINDS,
     GraphEncodingError,
     encode_graph,
+    forward_encoded,
 )
+from app.analysis.ml.predict import TorchScorer
 from app.schemas.results import ModelCard
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -288,3 +292,98 @@ def test_encode_accepts_any_subset_of_kinds_and_edge_types() -> None:
     assert encoded.node_ids == ["a", "b"]
     assert encoded.node_kind_ids.tolist() == [0, len(NODE_KINDS) - 1]
     assert encoded.edge_type.tolist() == [len(EDGE_TYPES) - 1]
+
+
+def test_config_records_validation_fitted_temperature_calibration() -> None:
+    config = json.loads((ARTIFACT_DIR / "config.json").read_text(encoding="utf-8"))
+    calibration = config["calibration"]
+    assert calibration["method"] == "temperature_scaling"
+    assert calibration["fitted_on"] == "validation"
+    assert isinstance(calibration["temperature"], float)
+    assert calibration["temperature"] > 0.0
+
+
+def test_thresholds_file_has_exact_contract_keys() -> None:
+    thresholds = _thresholds()
+    assert set(thresholds) == {"low_max", "high_min", "selected_on"}
+    assert thresholds["selected_on"] == "validation"
+    assert thresholds["low_max"] < thresholds["high_min"]
+
+
+def _mutate_config_and_rehash(artifact: Path, mutate: Any) -> None:
+    config_path = artifact / "config.json"
+    config = json.loads(config_path.read_text(encoding="utf-8"))
+    mutate(config)
+    config_path.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
+    manifest_path = artifact / "manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    manifest["files"]["config.json"] = hashlib.sha256(
+        config_path.read_bytes()
+    ).hexdigest()
+    manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+
+
+@pytest.mark.parametrize(
+    "mutate",
+    [
+        lambda c: c.pop("calibration", None),
+        lambda c: c.update({"calibration": "nope"}),
+        lambda c: c["calibration"].update({"method": "platt"}),
+        lambda c: c["calibration"].update({"fitted_on": "test"}),
+        lambda c: c["calibration"].update({"temperature": 0.0}),
+        lambda c: c["calibration"].update({"temperature": -1.5}),
+        lambda c: c["calibration"].update({"temperature": "3.0"}),
+        lambda c: c["calibration"].update({"temperature": True}),
+        lambda c: c["calibration"].update({"temperature": float("inf")}),
+        lambda c: c["calibration"].pop("temperature", None),
+    ],
+)
+def test_invalid_calibration_metadata_rejected(
+    tmp_path: Path, mutate: Any
+) -> None:
+    artifact = _copy_artifact(tmp_path)
+    _mutate_config_and_rehash(artifact, mutate)
+    with pytest.raises(ModelUnavailable):
+        load_scorer(artifact)
+    status = artifact_status(artifact)
+    assert status.ok is False
+    assert status.model_version is None
+
+
+def test_scorer_applies_temperature_scaling_to_logits() -> None:
+    artifact = load_artifact(ARTIFACT_DIR)
+    temperature = float(artifact.config["calibration"]["temperature"])
+    graph = _sample_graph()
+    encoded = [
+        encode_graph(
+            graph,
+            artifact.token_to_id,
+            max_tokens=int(artifact.config["max_tokens"]),
+            node_kinds=artifact.config["node_kinds"],
+            edge_types=artifact.config["edge_types"],
+        )
+    ]
+    with torch.inference_mode():
+        raw_logits, _attention, _batch = forward_encoded(artifact.model, encoded)
+    raw_logit = float(raw_logits[0])
+
+    calibrated = TorchScorer(artifact).score_graphs(
+        [GraphInput(key="fn", graph=graph)]
+    )[0]
+    assert calibrated.risk_probability == pytest.approx(
+        float(torch.sigmoid(torch.tensor(raw_logit / temperature))), abs=1e-6
+    )
+
+    identity_config = copy.deepcopy(artifact.config)
+    identity_config["calibration"]["temperature"] = 1.0
+    uncalibrated_artifact = dataclasses.replace(artifact, config=identity_config)
+    uncalibrated = TorchScorer(uncalibrated_artifact).score_graphs(
+        [GraphInput(key="fn", graph=graph)]
+    )[0]
+    assert uncalibrated.risk_probability == pytest.approx(
+        float(torch.sigmoid(torch.tensor(raw_logit))), abs=1e-6
+    )
+    if abs(raw_logit) > 1e-3:
+        assert calibrated.risk_probability != pytest.approx(
+            uncalibrated.risk_probability, abs=1e-6
+        )

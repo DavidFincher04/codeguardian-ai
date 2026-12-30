@@ -36,11 +36,21 @@ from common import (
     read_json,
     write_json,
 )
-from baselines import ast_only_graphs, majority_baseline
+from baselines import (
+    ast_only_graphs,
+    majority_baseline,
+    predict_bag_of_tokens_logistic,
+    train_bag_of_tokens_logistic,
+)
 from evaluate import (
     average_precision_score,
+    band_counts,
     binary_metrics,
+    bootstrap_metric_cis,
+    calibrated_probabilities,
     evaluate_split,
+    fit_temperature,
+    per_project_metrics,
     roc_auc_score,
     select_thresholds,
 )
@@ -103,11 +113,29 @@ def encode_split(
     ]
 
 
+def predict_logits(
+    model: CagGnn,
+    encoded: Sequence[EncodedGraph],
+    *,
+    batch_size: int,
+) -> list[float]:
+    """Return raw model logits for a split (before any calibration)."""
+    model.eval()
+    logits_out: list[float] = []
+    with torch.inference_mode():
+        for start in range(0, len(encoded), batch_size):
+            chunk = encoded[start : start + batch_size]
+            logits, _attention, _batch = forward_encoded(model, chunk)
+            logits_out.extend(float(value) for value in logits.to("cpu").tolist())
+    return logits_out
+
+
 def predict_probabilities(
     model: CagGnn,
     encoded: Sequence[EncodedGraph],
     *,
     batch_size: int,
+    temperature: float = 1.0,
 ) -> list[float]:
     model.eval()
     probabilities: list[float] = []
@@ -116,7 +144,10 @@ def predict_probabilities(
             chunk = encoded[start : start + batch_size]
             logits, _attention, _batch = forward_encoded(model, chunk)
             probabilities.extend(
-                float(value) for value in torch.sigmoid(logits).to("cpu").tolist()
+                float(value)
+                for value in torch.sigmoid(logits / float(temperature))
+                .to("cpu")
+                .tolist()
             )
     return probabilities
 
@@ -254,18 +285,75 @@ def train_model(
     model.load_state_dict(best_state)
     model.eval()
 
-    validation_probabilities = predict_probabilities(
+    # Scalar temperature scaling is fitted on validation logits only; the same
+    # frozen temperature is used for validation/test evaluation and backend
+    # inference (stored in config.json under "calibration").
+    validation_logits = predict_logits(
         model, validation_encoded, batch_size=eval_batch_size
     )
+    temperature = fit_temperature(validation_logits, validation_labels)
+    validation_probabilities = calibrated_probabilities(
+        validation_logits, temperature
+    )
     thresholds = select_thresholds(validation_labels, validation_probabilities)
+    calibration = {
+        "method": "temperature_scaling",
+        "fitted_on": "validation",
+        "temperature": float(temperature),
+    }
     threshold = float(thresholds["high_min"])
 
     validation_block = evaluate_split(
         validation_labels, validation_probabilities, threshold
     )
+    validation_block["band_counts"] = band_counts(
+        validation_probabilities, thresholds
+    )
+    validation_block["per_project"] = per_project_metrics(
+        validation_records,
+        validation_labels,
+        validation_probabilities,
+        threshold,
+        thresholds,
+    )
     validation_probabilities_05 = binary_metrics(
         validation_labels, validation_probabilities, 0.5
     )
+
+    # Simple non-GNN baseline: L2 logistic regression on binary bag-of-tokens.
+    bag_inference = train_bag_of_tokens_logistic(
+        train_records, train_labels, token_to_id
+    )
+    bag_validation_probabilities = predict_bag_of_tokens_logistic(
+        bag_inference, validation_records, token_to_id
+    )
+    bag_thresholds = select_thresholds(
+        validation_labels, bag_validation_probabilities
+    )
+    bag_threshold = float(bag_thresholds["high_min"])
+    bag_baseline: dict[str, Any] = {
+        "description": (
+            "L2-regularized logistic regression over binary bag-of-tokens "
+            "presence features from the training vocabulary (no graph edges, "
+            "kinds or pretrained model; deterministic full-batch Adam)."
+        ),
+        "hyperparameters": {
+            "iterations": int(bag_inference["iterations"]),
+            "learning_rate": float(bag_inference["learning_rate"]),
+            "l2": float(bag_inference["l2"]),
+            "features": str(bag_inference["features"]),
+            "feature_dim": int(bag_inference["feature_dim"]),
+        },
+        "threshold_selection_split": "validation",
+        "thresholds": bag_thresholds,
+        "selected_threshold": bag_threshold,
+        "validation_at_0_5": evaluate_split(
+            validation_labels, bag_validation_probabilities, 0.5
+        ),
+        "validation_at_selected_threshold": evaluate_split(
+            validation_labels, bag_validation_probabilities, bag_threshold
+        ),
+    }
 
     base_training = {
         "seed": seed,
@@ -291,6 +379,7 @@ def train_model(
             "name": name,
             "model": model,
             "thresholds": thresholds,
+            "calibration": calibration,
             "validation": validation_block,
             "validation_at_0_5": {
                 "metrics": validation_probabilities_05.as_model_card_metrics(),
@@ -302,16 +391,38 @@ def train_model(
                 "majority_validation": majority_baseline(
                     train_labels, validation_labels
                 ),
+                "bag_of_tokens_logistic": bag_baseline,
             },
             "training": base_training,
             "error_analysis": None,
         }
 
-    # Test split is evaluated exactly once, after thresholds are frozen.
-    test_probabilities = predict_probabilities(
-        model, test_encoded, batch_size=eval_batch_size
-    )
+    # Test split is evaluated exactly once, after logits, calibration and
+    # thresholds are frozen on validation.
+    test_logits = predict_logits(model, test_encoded, batch_size=eval_batch_size)
+    test_probabilities = calibrated_probabilities(test_logits, temperature)
     test_block = evaluate_split(test_labels, test_probabilities, threshold)
+    test_block["band_counts"] = band_counts(test_probabilities, thresholds)
+    test_block["per_project"] = per_project_metrics(
+        test_records,
+        test_labels,
+        test_probabilities,
+        threshold,
+        thresholds,
+    )
+    test_block["bootstrap_confidence_intervals"] = bootstrap_metric_cis(
+        test_labels, test_probabilities, threshold
+    )
+
+    bag_test_probabilities = predict_bag_of_tokens_logistic(
+        bag_inference, test_records, token_to_id
+    )
+    bag_baseline["test_at_0_5"] = evaluate_split(
+        test_labels, bag_test_probabilities, 0.5
+    )
+    bag_baseline["test_at_selected_threshold"] = evaluate_split(
+        test_labels, bag_test_probabilities, bag_threshold
+    )
 
     train_baseline = majority_baseline(train_labels, train_labels)
     validation_baseline = majority_baseline(train_labels, validation_labels)
@@ -356,6 +467,7 @@ def train_model(
         "name": name,
         "model": model,
         "thresholds": thresholds,
+        "calibration": calibration,
         "validation": validation_block,
         "validation_at_0_5": {
             "metrics": validation_probabilities_05.as_model_card_metrics(),
@@ -366,6 +478,7 @@ def train_model(
             "majority_train": train_baseline,
             "majority_validation": validation_baseline,
             "majority_test": test_baseline,
+            "bag_of_tokens_logistic": bag_baseline,
         },
         "training": base_training,
         "error_analysis": {
@@ -398,9 +511,22 @@ def export_artifact(
     state_dict = {
         key: value.detach().to("cpu").clone() for key, value in model.state_dict().items()
     }
+    calibration = {
+        **result["calibration"],
+        "objective": (
+            "minimize validation binary cross-entropy (negative log-likelihood) "
+            "of sigmoid(logit / temperature)"
+        ),
+        "formula": "p = sigmoid(logit / temperature)",
+        "applied_in": [
+            "validation/test evaluation metrics in metrics.json",
+            "backend TorchScorer inference (app/analysis/ml/predict.py)",
+        ],
+    }
+    artifact_config = {**config, "calibration": calibration}
     torch.save(state_dict, artifact_dir / "model.pt")
     write_json(artifact_dir / "vocab.json", vocab)
-    write_json(artifact_dir / "config.json", config)
+    write_json(artifact_dir / "config.json", artifact_config)
     write_json(artifact_dir / "thresholds.json", result["thresholds"])
 
     counts_source = preprocessing.get("counts", {})
@@ -418,6 +544,9 @@ def export_artifact(
     validation_metrics = dict(result["validation"]["metrics"])
     validation_support = dict(result["validation"]["support"])
     majority_test = result["baselines"]["majority_test"]
+    bag_test = result["baselines"]["bag_of_tokens_logistic"][
+        "test_at_selected_threshold"
+    ]["metrics"]
 
     metrics_payload: dict[str, Any] = {
         "schema_version": 1,
@@ -434,12 +563,20 @@ def export_artifact(
             "graph_builder": preprocessing.get("graph_builder"),
             "leakage_checks": preprocessing.get("leakage_checks"),
         },
+        "calibration": calibration,
         "thresholds": {
             **result["thresholds"],
+            "calibration_reference": "config.json#calibration",
             "selection_split": "validation",
-            "high_min_objective": "maximize positive-class F1 on validation grid 0.01..0.99",
+            "high_min_objective": (
+                "maximize balanced accuracy (mean of sensitivity and specificity) "
+                "for p >= t on validation grid 0.01..0.99; ties break toward "
+                "higher positive-class F1 then the higher threshold"
+            ),
             "low_max_objective": (
-                "maximize negative-class F1 on validation grid below high_min"
+                "on validation grid strictly below high_min, maximize negative-class "
+                "F1 for low call p < t; ties break toward larger negative coverage "
+                "then the lower threshold"
             ),
             "band_rule": "p < low_max -> low; low_max <= p < high_min -> medium; p >= high_min -> high",
         },
@@ -448,13 +585,23 @@ def export_artifact(
             "metrics": validation_metrics,
             "support": validation_support,
             "at_0_5": result["validation_at_0_5"],
+            "band_counts": result["validation"]["band_counts"],
+            "per_project": result["validation"]["per_project"],
             "baseline_majority": result["baselines"]["majority_validation"],
         },
         "test": {
             "threshold": result["test"]["threshold"],
             "metrics": test_metrics,
             "support": test_support,
+            "band_counts": result["test"]["band_counts"],
+            "per_project": result["test"]["per_project"],
+            "bootstrap_confidence_intervals": result["test"][
+                "bootstrap_confidence_intervals"
+            ],
             "baseline_majority": majority_test,
+            "baseline_bag_of_tokens_logistic": result["baselines"][
+                "bag_of_tokens_logistic"
+            ],
             "ablation_ast_only": result.get("ablation_ast_only"),
             "evaluated_once_after_threshold_selection": True,
         },
@@ -472,6 +619,8 @@ def export_artifact(
     }
     write_json(artifact_dir / "metrics.json", metrics_payload)
 
+    ci = result["test"]["bootstrap_confidence_intervals"]["metrics"]
+    temperature = float(result["calibration"]["temperature"])
     model_card = {
         "schema_version": "model-card-1",
         "model_version": MODEL_VERSION,
@@ -479,9 +628,14 @@ def export_artifact(
         "summary": (
             "Pure-PyTorch relation-aware graph neural network over statement-level "
             "control-attention graphs (CAG) built from C/C++ functions. It outputs a "
-            "calibrated-style risk probability and node attention weights for "
-            "security-defect risk; it is a research prototype trained on the Devign "
-            "(CodeXGLUE) dataset and is not a per-CWE detector or proof of exploitability."
+            "risk probability after scalar temperature scaling fitted on validation "
+            f"(T={temperature:.6g}; p = sigmoid(logit / T)) and node attention weights "
+            "for security-defect risk; it is a research prototype trained on the Devign "
+            "(CodeXGLUE) dataset and is not a per-CWE detector or proof of exploitability. "
+            f"On the held-out test split performance is near random (ROC-AUC "
+            f"{test_metrics['roc_auc']:.4f}, PR-AUC {test_metrics['pr_auc']:.4f}, "
+            f"accuracy {test_metrics['accuracy']:.4f} vs majority-class "
+            f"{majority_test['accuracy']:.4f}); treat risk bands as demonstration signals only."
         ),
         "intended_use": (
             "Research and demonstration of function-level security-defect risk scoring "
@@ -553,7 +707,32 @@ def export_artifact(
             "Splits are grouped by (project, commit_id) with a fixed seed and capped at 6,000 functions; measured performance describes this dataset slice, not arbitrary real-world C/C++ code.",
             "CAG risk scores are statistical signals for prioritisation alongside static analysis; they are not proof that a vulnerability exists or is exploitable, and must not be used as the sole basis for security decisions.",
             "The model uses a compact pure-PyTorch implementation (token/kind embeddings, two relation-aware GIN layers, attention pooling) with no pretrained code model or LLM; Graph mode is 'full' but omits pointer/field/array data flow.",
-            "Threshold bands were selected on the validation split only; the test split was evaluated once and no test-set tuning was performed.",
+            (
+                f"Risk thresholds (low_max={float(result['thresholds']['low_max']):.4g}, "
+                f"high_min={float(result['thresholds']['high_min']):.4g}) were selected on the "
+                "validation split only: high_min maximizes balanced accuracy and low_max maximizes "
+                "negative-class F1 below high_min. Scalar temperature calibration "
+                f"(T={temperature:.6g}) was also fitted on validation logits only; the test split "
+                "was evaluated once after both were frozen."
+            ),
+            (
+                "Scalar temperature scaling improves probability log-loss only; it does not make "
+                "the near-random ranking informative, so probabilities must not be read as reliable "
+                "defect likelihoods."
+            ),
+            (
+                f"Measured held-out test performance is near random: ROC-AUC "
+                f"{test_metrics['roc_auc']:.4f} (95% bootstrap CI {ci['roc_auc']['lower']:.4f}-"
+                f"{ci['roc_auc']['upper']:.4f}), PR-AUC {test_metrics['pr_auc']:.4f} "
+                f"(95% CI {ci['pr_auc']['lower']:.4f}-{ci['pr_auc']['upper']:.4f}), accuracy "
+                f"{test_metrics['accuracy']:.4f} (95% CI {ci['accuracy']['lower']:.4f}-"
+                f"{ci['accuracy']['upper']:.4f}), F1 {test_metrics['f1']:.4f} (95% CI "
+                f"{ci['f1']['lower']:.4f}-{ci['f1']['upper']:.4f}). Accuracy is below the "
+                f"majority-class baseline ({majority_test['accuracy']:.4f}) and the "
+                f"bag-of-tokens logistic baseline ({bag_test['accuracy']:.4f}); treat risk bands "
+                "as a demonstration signal rather than a working vulnerability detector. "
+                "Per-project (FFmpeg/QEMU) results and baseline details are in metrics.json."
+            ),
         ],
         "citation": {
             "paper": (
@@ -718,6 +897,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "model_version": MODEL_VERSION,
         "duration_seconds": duration,
         "config": config,
+        "calibration": metrics_payload["calibration"],
         "thresholds": result["thresholds"],
         "training_history": result["training"]["history"],
         "validation": metrics_payload["validation"],
