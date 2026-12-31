@@ -58,6 +58,12 @@
   border-color: var(--color-danger, #b91c1c);
 }
 
+/* CodeMirror's default placeholder grey (#888) fails WCAG AA on the light
+ * active-line surface; use the palette's subtle text token instead. */
+.editorShell :global(.cm-placeholder) {
+  color: var(--color-text-subtle);
+}
+
 .formActions {
   display: flex;
   flex-wrap: wrap;

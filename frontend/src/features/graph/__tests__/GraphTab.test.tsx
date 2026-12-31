@@ -454,12 +454,12 @@ describe("GraphTab filters and table fallback", () => {
 
     await user.click(
       within(edgesTable).getByRole("button", {
-        name: "Select edge n_switch to n_assign_score (cfg)",
+        name: "Inspect edge n_switch to n_assign_score (cfg)",
       }),
     );
     expect(
       within(edgesTable).getByRole("button", {
-        name: "Select edge n_switch to n_assign_score (cfg)",
+        name: "Inspect edge n_switch to n_assign_score (cfg)",
         pressed: true,
       }),
     ).toBeInTheDocument();
@@ -478,7 +478,7 @@ describe("GraphTab filters and table fallback", () => {
     // Selection survives filtering (the selected edge is still listed).
     expect(
       within(edgesTable).getByRole("button", {
-        name: "Select edge n_switch to n_assign_score (cfg)",
+        name: "Inspect edge n_switch to n_assign_score (cfg)",
         pressed: true,
       }),
     ).toBeInTheDocument();
@@ -512,7 +512,7 @@ describe("GraphTab filters and table fallback", () => {
     );
     expect(
       within(edgesTable).queryByRole("button", {
-        name: "Select edge n_switch to n_assign_score (cfg)",
+        name: "Inspect edge n_switch to n_assign_score (cfg)",
       }),
     ).not.toBeInTheDocument();
     expect(within(edgesTable).queryByText("CFG")).not.toBeInTheDocument();

@@ -198,7 +198,11 @@ PostgreSQL 16 via SQLAlchemy 2 + psycopg 3. Five tables:
   scan metadata, summary, findings, functions, diagnostics, methodology statement and model card
   summary. `format=json` is an attachment download; `format=html` is a self-contained printable
   document: inline `<style>`, no `<script>`, no external URLs, every untrusted value
-  HTML-escaped, CSP-compatible.
+  HTML-escaped, CSP-compatible. Only a successful `GET`/`HEAD` HTML report response relaxes
+  framing to same-origin (`frame-ancestors 'self'`, `X-Frame-Options: SAMEORIGIN`) so the
+  Report tab can load it into its hidden print iframe; every other response (including JSON
+  reports, 401/404 errors and the SPA) keeps `frame-ancestors 'none'` and `X-Frame-Options:
+  DENY` (`backend/app/core/security.py`, `backend/app/main.py`).
 - `analytics_service` computes the user-scoped summary (counts, findings by severity/source/
   language, top CWEs, functions by band, recent scans).
 - `meta_service` serves the committed model card (`ml/artifacts/cag-gnn-v1/model-card.json`),
@@ -217,7 +221,9 @@ PostgreSQL 16 via SQLAlchemy 2 + psycopg 3. Five tables:
 - `docker-compose.yml` runs `postgres:16` with a named volume/healthcheck plus the app.
 - `.github/workflows/ci.yml` uses only free GitHub-hosted runners: backend pytest with a
   `postgres:16` service, frontend build + tests, browser E2E (Playwright against uvicorn +
-  `postgres:16` + built SPA, added 2026-12-31), and a Docker build (no push/secrets).
+  `postgres:16` + built SPA, added 2026-12-31; the E2E job sets `RATE_LIMIT_ENABLED=false`
+  because the suite registers a fresh user per spec from one loopback IP, while rate limiting
+  remains covered by backend tests), and a Docker build (no push/secrets).
 - `scripts/smoke_public.py` is a stdlib-only smoke client for any base URL.
 
 ## 3. Data flow and scan sequence
@@ -279,16 +285,18 @@ response model → JSON with error envelope on any failure.
 | A-11 | **SPA code splitting via `manualChunks`**, route lazy loading reverted | Removes >500 kB warning without breaking the polling fake-timer test | All routes load in the initial app chunk; vendor/editor/graph chunks are cached separately |
 | A-12 | **Free deployment runbook** with HF Docker Spaces caveat + local Compose/Cloudflare Quick Tunnel backup | HF Docker Spaces on personal free accounts were paid as of 2026-12-28; never pay | Public URL requires user accounts (not deployed); CI passed and local Compose was verified on 2026-12-30 |
 | A-13 | **W12 CCR dispositions** in `docs/contracts/DECISIONS.md` (W2 405 code, test-only `TEST_DATABASE_URL`, W4 empty `run_sast`, W5 builder version, W7 smoke cleanup, deferred W9 items) | Keeps frozen contracts stable; smoke tests updated by coordinator commits | Frozen-path diff vs `foundation-v0` is empty; no schema/TS/migration changes |
-| A-14 | **Playwright E2E as a standalone project** (`e2e/`) | Keeps browser deps out of the frontend manifest; runs against any base URL | Requires a running stack with real Semgrep/Bandit/artifact; Chromium headless run only; not part of `npm test` |
+| A-14 | **Playwright E2E as a standalone project** (`e2e/`) | Keeps browser deps out of the frontend manifest; runs against any base URL | Requires a running stack with real Semgrep/Bandit/artifact; Chromium headless run only; not part of `npm test`; `@axe-core/playwright` lives only in `e2e/` |
+| A-15 | **Same-origin framing exception for the printable HTML report only** (`frame-ancestors 'self'` + `X-Frame-Options: SAMEORIGIN` on successful `GET`/`HEAD /api/v1/scans/<id>/report?format=html`) | The Report tab prints via a hidden same-origin iframe; strict `frame-ancestors 'none'` blocked that iframe | Every other response, including JSON reports and 401/404 errors, keeps `frame-ancestors 'none'`/`DENY`; cross-origin framing stays blocked |
 
 ## 6. Verification map
 
 - Backend unit/integration/contract tests: `backend/tests/` (535 tests at W12; 564 after the
-  P0-1 recalibration on 2026-12-30).
+  P0-1 recalibration on 2026-12-30; 565 after adding the report-framing test on 2026-12-31).
 - Frontend unit/component tests: `frontend/src/**/*.test.tsx` (22 files, 214 tests after P0-1)
   and `npm run build`.
-- Browser journeys: `e2e/specs/*.spec.ts` (5 tests, headless Chromium) — see
-  `docs/handoffs/W12.md` for the exact run.
+- Browser journeys: `e2e/specs/*.spec.ts` (7 specs / 10 tests, headless Chromium: auth, paste
+  scan, files scan, ownership/delete, Cytoscape canvas pixels, report print + PDF, 390×844
+  mobile viewport, axe-core WCAG 2.0/2.1 A+AA) — see `docs/handoffs/W12.md` for the exact run.
 - Smoke client: `scripts/smoke_public.py`.
 - Static Docker asset checks: `backend/tests/infra/test_docker_assets.py`.
 - Model artifact tests: `backend/tests/ml/` (manifest hashes, model card schema, inference

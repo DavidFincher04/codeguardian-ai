@@ -467,6 +467,42 @@ def test_report_html_fixture_sections_self_contained_and_print_css(
     assert ".py, .js, .jsx, .ts, .tsx, .c, .h, .cpp, .cc, .cxx, .hpp" in html
 
 
+def test_report_html_allows_only_same_origin_framing(
+    auth_client: TestClient,
+    db: Session,
+    auth_user,
+    make_scan,
+    fixture_artifacts: Path,
+    app,
+) -> None:
+    """The SPA prints the report from a hidden same-origin iframe."""
+    seed_fixture_scan(db, make_scan, auth_user, with_graph=True)
+
+    html = auth_client.get(
+        f"/api/v1/scans/{FIXTURE_SCAN_ID}/report", params={"format": "html"}
+    )
+    assert html.status_code == 200
+    assert "frame-ancestors 'self'" in html.headers["content-security-policy"]
+    assert "frame-ancestors 'none'" not in html.headers["content-security-policy"]
+    assert html.headers["x-frame-options"] == "SAMEORIGIN"
+    assert html.headers["x-content-type-options"] == "nosniff"
+
+    json_report = auth_client.get(f"/api/v1/scans/{FIXTURE_SCAN_ID}/report")
+    assert json_report.status_code == 200
+    assert "frame-ancestors 'none'" in json_report.headers["content-security-policy"]
+    assert json_report.headers["x-frame-options"] == "DENY"
+
+    # Errors keep the strict framing policy even on the HTML report URL.
+    unauthenticated = TestClient(app).get(
+        f"/api/v1/scans/{FIXTURE_SCAN_ID}/report", params={"format": "html"}
+    )
+    assert unauthenticated.status_code == 401
+    assert (
+        "frame-ancestors 'none'" in unauthenticated.headers["content-security-policy"]
+    )
+    assert unauthenticated.headers["x-frame-options"] == "DENY"
+
+
 def test_report_html_escapes_untrusted_text(
     auth_client: TestClient,
     db: Session,

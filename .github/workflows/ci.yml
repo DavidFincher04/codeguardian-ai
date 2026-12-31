@@ -120,6 +120,9 @@ jobs:
       DATABASE_URL: postgresql+psycopg://codeguardian:codeguardian@localhost:5432/codeguardian_e2e
       ENV: development
       COOKIE_SECURE: "false"
+      # The suite registers a fresh user per spec from one loopback IP; the
+      # per-IP auth limiter is covered by backend tests instead.
+      RATE_LIMIT_ENABLED: "false"
       JWT_SECRET: ci-e2e-only-not-a-production-secret-0123456789abcdef0123456789abcdef
       FRONTEND_DIST_DIR: ../frontend/dist
       MODEL_ARTIFACT_DIR: ../ml/artifacts/cag-gnn-v1

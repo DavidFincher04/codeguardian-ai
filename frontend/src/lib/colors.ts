@@ -25,7 +25,7 @@ export const severityColors: Readonly<Record<Severity, string>> = {
 
 export const riskBandColors: Readonly<Record<RiskBand, string>> = {
   low: "#15803d",
-  medium: "#b45309",
+  medium: "#a64a08",
   high: "#b91c1c",
 };
 

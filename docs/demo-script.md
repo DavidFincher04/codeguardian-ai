@@ -141,8 +141,11 @@ and unsupported constructs are skipped, which is one reason the measured quality
    - Click **Download JSON** and open the file: show `report_version: "1.0"`, scan metadata,
      summary, findings, functions, diagnostics, methodology statement and model-card summary.
    - Click **Open printable HTML**: show the self-contained printable report (inline CSS, no
-     scripts, no external assets), then **Print / Save as PDF** to show the browser print dialog.
-     Note that PDF generation is the browser's Print → Save as PDF, not a server-side PDF.
+     scripts, no external assets), then **Print / Save as PDF**, which loads that report into a
+     hidden same-origin iframe and calls the browser print dialog. Note that PDF generation is
+     the browser's Print → Save as PDF, not a server-side PDF. (E2E stubs `window.print` and
+     validates a headless-Chromium A4 `page.pdf()` output; the native dialog itself is not
+     automated.)
 2. Go back to **Dashboard** `/app`: show totals, findings by severity/language, top CWEs,
    high-risk functions and the recent-scans table including both scans (paste + files).
 3. Open **`/methodology`**: show the live model card from
@@ -193,7 +196,11 @@ blocks scripts and external assets. Every number on this page comes from the com
   Compose was verified on 2026-12-30 (image build,
   `docker compose up --build`, health, smoke 11/11, Playwright E2E 5/5, restart idempotency);
   after P0-1 the E2E assertions were updated to the current disclosure copy and re-run on
-  2026-12-31 against local uvicorn + portable PostgreSQL 16 (**5 passed, 22.6 s**). The free
+  2026-12-31 against local uvicorn + portable PostgreSQL 16 (**5 passed, 22.6 s**). The suite
+  was then expanded to 7 specs / 10 tests (Cytoscape canvas pixel probe, printable report
+  iframe + PDF bytes/pages, 390×844 touch viewport, axe-core WCAG 2.0/2.1 A+AA) and passed
+  locally on 2026-12-31 (**10 passed, 57.2 s**, two consecutive runs); backend **565 passed**,
+  frontend **22 files / 214 tests** and build green. The free
   backup route was exercised publicly
   on 2026-12-30: local Compose + Cloudflare Quick Tunnel (cloudflared 2026.12.2, ephemeral URL
   `https://arguments-domains-passion-predictions.trycloudflare.com`) served `/` and `/login` with

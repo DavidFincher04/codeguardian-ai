@@ -269,6 +269,12 @@
   line-height: 1.55;
 }
 
+/* Override CodeMirror's dark-theme gutter grey (#7d8799, 3.86:1 on #282c34)
+ * with the palette's muted code colour, which passes WCAG AA. */
+.codeFrame :global(.cm-editor) :global(.cm-gutterElement) {
+  color: var(--color-code-muted);
+}
+
 /* Decorations and gutter markers */
 
 .highlightedLine {

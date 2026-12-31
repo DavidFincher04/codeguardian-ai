@@ -126,7 +126,7 @@ describe("ReportTab", () => {
       expect(htmlLink).toHaveAttribute("rel", "noopener noreferrer");
 
       expect(
-        screen.getByRole("button", { name: "Print or save as PDF" }),
+        screen.getByRole("button", { name: "Print / Save as PDF" }),
       ).toBeInTheDocument();
       expect(
         screen.getByText(

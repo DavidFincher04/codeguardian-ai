@@ -94,7 +94,7 @@ ROC-AUC 0.4910-0.5678, PR-AUC 0.4261-0.5257. See
   - run `52891943962` at `a7666c7`: all four jobs passed;
   - run `52892342863` at `930b0a8`: all four jobs passed.
 
-### Post-P0-1 test and build evidence
+### Post-P0-1 test and build evidence (at release commit `de128ff`)
 
 | Check | Result |
 | --- | --- |
@@ -107,6 +107,54 @@ ROC-AUC 0.4910-0.5678, PR-AUC 0.4261-0.5257. See
 
 Release-era `prototype-v0.1` evidence (kept as historical): backend 535 passed, frontend
 21 files / 211 tests passed, E2E 5 passed (21.1 s), smoke 11/11.
+
+### Post-release browser/UI coverage (2026-12-31, after `prototype-v0.2`)
+
+Added after the `prototype-v0.2` tag/release was published; the tag and release stay at
+`de128ff`, and these are follow-up commits on `main`.
+
+- **Playwright suite expanded to 7 specs / 10 tests** (headless Chromium):
+  - `graph-canvas.spec.ts` - pixel probe of Cytoscape's layered canvases (painted layers,
+    opaque pixels, distinct colours, painted bounding box, per-layer hashes), then selects the
+    top-attention node and asserts the canvas signature changes.
+  - `report-print.spec.ts` - stubs `window.print` before the printable iframe loads, asserts
+    **Print / Save as PDF** loads the same-origin report iframe and calls print once per click
+    (reusing the iframe on the second click), and renders `/api/v1/scans/<id>/report?format=html`
+    with headless Chromium `page.pdf()` (A4, print backgrounds), asserting `%PDF-`, >10 KB and
+    at least two page objects.
+  - `mobile.spec.ts` - 390×844 touch viewport across public pages, auth, dashboard, a C-source
+    paste scan, workspace tabs, report and methodology; asserts no horizontal overflow, touch
+    targets ≥23.5 px inside the viewport, and skip-link focus to `#main`.
+  - `accessibility.spec.ts` - `@axe-core/playwright` 4.14.1 (MPL-2.0, `e2e/` devDependency
+    only) runs axe-core `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa` under reduced motion across
+    public and authenticated pages and asserts zero violations.
+- **Real defects fixed while adding these checks:**
+  - **Report print iframe blocked by CSP:** successful `GET`/`HEAD
+    /api/v1/scans/<id>/report?format=html` responses now allow same-origin framing only
+    (`frame-ancestors 'self'`, `X-Frame-Options: SAMEORIGIN`); JSON reports, 401/404 errors and
+    the SPA keep `frame-ancestors 'none'`/`DENY`. Covered by the new backend test
+    `test_report_html_allows_only_same_origin_framing`.
+  - **CodeMirror contrast and reachability:** replaced the bundled One Dark syntax theme with an
+    accessible dark theme/highlight style (all syntax colours ≥4.5:1 on `#0f172a` and the
+    highlighted-line tint), set the placeholder to `var(--color-text-subtle)`, and made the
+    read-only code scroll region keyboard/screen-reader reachable (`tabIndex=0`,
+    `role="region"`, `aria-label="Code viewer for <file>"`).
+  - **Contrast token:** `--color-risk-medium` / `riskBandColors.medium` darkened from `#b45309`
+    to `#a64a08` (5.22:1 on the soft background; previously 4.49:1).
+  - **Accessible names:** graph-table edge button label changed to `Inspect edge …` and the
+    redundant `aria-label` removed from the visible **Print / Save as PDF** button (axe
+    `label-content-name-mismatch`); matching frontend assertions updated.
+  - **E2E rate limit:** the CI `e2e` job sets `RATE_LIMIT_ENABLED=false` for the test stack only
+    (fresh user per spec from one loopback IP); rate limiting remains covered by backend tests.
+- **Evidence (2026-12-31, local uvicorn + built SPA + portable PostgreSQL 16):**
+  - Backend `pytest -q`: **565 passed**, 1 warning, 91.98 s, exit 0.
+  - Frontend `npm test -- --run`: **22 files / 214 tests passed**; `npm run build` exit 0.
+  - Playwright E2E: **10 passed (57.2 s)**, exit 0, in two consecutive full local runs.
+- **Limits:** the native browser print dialog and cross-browser print CSS/pixel layout are not
+  automated (print is stubbed; PDF output is checked for valid bytes/pages only); the Cytoscape
+  check is a pixel probe, not screenshot-baseline visual regression; mobile coverage is
+  Chromium touch emulation, not a real device; axe-core is an automated subset, not a full
+  WCAG 2.2 or manual screen-reader audit.
 
 ### Temporary public demo verification
 

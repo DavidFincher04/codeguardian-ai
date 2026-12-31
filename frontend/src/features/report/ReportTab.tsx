@@ -558,7 +558,6 @@ export function ReportTab({ scanId }: ReportTabProps) {
             variant="secondary"
             size="md"
             onClick={handlePrintClick}
-            aria-label="Print or save as PDF"
           >
             Print / Save as PDF
           </Button>

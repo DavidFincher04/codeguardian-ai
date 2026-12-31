@@ -19,7 +19,7 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse, Response
-from starlette.datastructures import Headers, MutableHeaders
+from starlette.datastructures import Headers, MutableHeaders, QueryParams
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api.v1 import analytics, auth, findings, functions, health, meta, reports, scans
@@ -50,6 +50,7 @@ PLACEHOLDER_MESSAGE = "Not implemented yet"
 logger = logging.getLogger("app.main")
 
 _REQUEST_ID_RE = re.compile(r"^[A-Za-z0-9._:-]{1,128}$")
+_REPORT_HTML_PATH_RE = re.compile(r"^/api/v1/scans/[^/]+/report$")
 
 _MEDIA_TYPES: dict[str, str] = {
     ".html": "text/html; charset=utf-8",
@@ -97,13 +98,27 @@ class RequestContextMiddleware:
         token = set_request_id(request_id)
         status_code = 500
         started = time.perf_counter()
+        path = scope.get("path", "")
+        # Only the successful printable HTML report may be framed, and only by
+        # the same origin (the SPA's hidden print iframe).
+        is_report_html_request = (
+            scope.get("method") in ("GET", "HEAD")
+            and isinstance(path, str)
+            and _REPORT_HTML_PATH_RE.match(path) is not None
+            and QueryParams(scope.get("query_string", b"")).get("format") == "html"
+        )
 
         async def send_with_headers(message: dict) -> None:
             nonlocal status_code
             if message.get("type") == "http.response.start":
                 status_code = int(message.get("status", 500))
                 response_headers = MutableHeaders(scope=message)
-                apply_security_headers(response_headers)
+                apply_security_headers(
+                    response_headers,
+                    allow_same_origin_framing=(
+                        is_report_html_request and status_code == 200
+                    ),
+                )
                 response_headers["X-Request-ID"] = request_id
             await send(message)  # type: ignore[operator]
 

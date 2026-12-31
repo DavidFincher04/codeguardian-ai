@@ -237,7 +237,7 @@ export function GraphTableView({
                       type="button"
                       className={styles["cg-graph-table__row-button"]}
                       aria-pressed={isSelected}
-                      aria-label={`Select edge ${edge.source} to ${edge.target} (${edge.type})`}
+                      aria-label={`Inspect edge ${edge.source} to ${edge.target} (${edge.type})`}
                       onClick={() => onSelect({ kind: "edge", key: edge.key })}
                     >
                       Inspect

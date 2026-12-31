@@ -7,6 +7,7 @@ import { html as htmlLanguage } from "@codemirror/lang-html";
 import { javascript } from "@codemirror/lang-javascript";
 import { json as jsonLanguage } from "@codemirror/lang-json";
 import { python } from "@codemirror/lang-python";
+import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
 import { EditorState, Text, type Extension, type Range } from "@codemirror/state";
 import {
   Decoration,
@@ -14,6 +15,7 @@ import {
   GutterMarker,
   gutter,
 } from "@codemirror/view";
+import { tags } from "@lezer/highlight";
 
 import { ErrorState, Spinner } from "@/components/ui";
 import { api, queryKeys } from "@/lib/api";
@@ -147,6 +149,100 @@ class GutterSpacer extends GutterMarker {
 const highlightMarker = new HighlightMarker();
 const gutterSpacer = new GutterSpacer();
 
+// Accessible dark CodeMirror theme. The bundled One Dark palette falls below
+// WCAG AA contrast on the dark background (e.g. #e06c75 is 4.38:1 and the
+// #7d8799 comment grey is 3.86:1), and the finding highlight tint lowers it
+// further. These colours stay above 4.5:1 on both #0f172a and the highlighted
+// line blend while preserving the syntax-colour hierarchy.
+const codeTheme = EditorView.theme(
+  {
+    "&": {
+      color: "#e2e8f0",
+      backgroundColor: "#0f172a",
+    },
+    ".cm-content": {
+      caretColor: "#facc15",
+    },
+    ".cm-gutters": {
+      backgroundColor: "#0f172a",
+      color: "#94a3b8",
+      border: "none",
+    },
+    ".cm-activeLineGutter": {
+      backgroundColor: "transparent",
+    },
+    "&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection":
+      {
+        backgroundColor: "#334155",
+      },
+  },
+  { dark: true },
+);
+
+const codeHighlightStyle = HighlightStyle.define([
+  { tag: tags.keyword, color: "#c4b5fd" },
+  {
+    tag: [
+      tags.name,
+      tags.deleted,
+      tags.character,
+      tags.propertyName,
+      tags.macroName,
+    ],
+    color: "#fda4af",
+  },
+  {
+    tag: [tags.function(tags.variableName), tags.labelName],
+    color: "#93c5fd",
+  },
+  {
+    tag: [
+      tags.color,
+      tags.constant(tags.name),
+      tags.standard(tags.name),
+    ],
+    color: "#fbbf24",
+  },
+  { tag: [tags.definition(tags.name), tags.separator], color: "#e2e8f0" },
+  {
+    tag: [
+      tags.typeName,
+      tags.className,
+      tags.number,
+      tags.changed,
+      tags.annotation,
+      tags.modifier,
+      tags.self,
+      tags.namespace,
+    ],
+    color: "#7dd3fc",
+  },
+  {
+    tag: [
+      tags.operator,
+      tags.operatorKeyword,
+      tags.url,
+      tags.escape,
+      tags.regexp,
+      tags.link,
+      tags.special(tags.string),
+    ],
+    color: "#cbd5e1",
+  },
+  { tag: [tags.meta, tags.comment], color: "#94a3b8" },
+  { tag: tags.strong, fontWeight: "bold" },
+  { tag: tags.emphasis, fontStyle: "italic" },
+  { tag: tags.strikethrough, textDecoration: "line-through" },
+  { tag: tags.link, color: "#94a3b8", textDecoration: "underline" },
+  { tag: tags.heading, fontWeight: "bold", color: "#fda4af" },
+  { tag: [tags.atom, tags.bool, tags.special(tags.variableName)], color: "#fbbf24" },
+  {
+    tag: [tags.processingInstruction, tags.string, tags.inserted],
+    color: "#86efac",
+  },
+  { tag: tags.invalid, color: "#fca5a5" },
+]);
+
 function scrollToLine(view: EditorView, lineNumber: number) {
   const clamped = Math.min(Math.max(1, lineNumber), view.state.doc.lines);
   const line = view.state.doc.line(clamped);
@@ -192,6 +288,7 @@ export function CodeViewer({
         "aria-label": `Source code for ${filename}`,
         "aria-readonly": "true",
       }),
+      syntaxHighlighting(codeHighlightStyle),
       ...languageExtensionsForFile(filename, language),
     ];
 
@@ -243,6 +340,11 @@ export function CodeViewer({
 
   const handleCreateEditor = (view: EditorView) => {
     viewRef.current = view;
+    // Read-only CodeMirror content is not focusable, so make the scrollable
+    // code region keyboard reachable for scrolling and screen-reader users.
+    view.scrollDOM.tabIndex = 0;
+    view.scrollDOM.setAttribute("role", "region");
+    view.scrollDOM.setAttribute("aria-label", `Code viewer for ${filename}`);
     if (highlight) {
       scrollToLine(view, highlight.start);
     }
@@ -289,7 +391,7 @@ export function CodeViewer({
             key={file.id}
             value={content}
             height="340px"
-            theme="dark"
+            theme={codeTheme}
             readOnly
             editable={false}
             basicSetup={{

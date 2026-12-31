@@ -213,7 +213,7 @@ All commands below were run in the W12 environment except where noted; exact cou
 evidence are in [`docs/handoffs/W12.md`](docs/handoffs/W12.md).
 
 ```powershell
-# Backend (564 tests; needs PostgreSQL and Bandit/Semgrep installed)
+# Backend (565 tests; needs PostgreSQL and Bandit/Semgrep installed)
 cd backend
 $env:TEST_DATABASE_URL = "postgresql+psycopg://codeguardian:codeguardian@localhost:5432/codeguardian_test"
 .\.venv\Scripts\python.exe -m pytest -q
@@ -228,11 +228,41 @@ npm run build
 ### Playwright E2E
 
 `e2e/` is a standalone Playwright project (its own `package.json` / lockfile) that drives a
-running stack with a real browser. It covers register → empty dashboard → sign out → wrong
-password → sign in; paste Python scan with findings/detail/XSS escaping, JSON download and
-self-contained HTML checks; files scan of `fixtures/sample-project` with functions, graph table
-and inspector, report and methodology model card; ownership isolation (second user gets 404)
-and delete cancel/confirm; anonymous `/app` redirect.
+running stack with a real browser. Its 7 spec files (10 tests, headless Chromium) cover:
+
+- **Journeys:** register → empty dashboard → sign out → wrong password → sign in; paste Python
+  scan with findings/detail/XSS escaping, JSON download and self-contained HTML checks; files
+  scan of `fixtures/sample-project` with functions, graph table and inspector, report and
+  methodology model card; ownership isolation (second user gets 404) and delete cancel/confirm;
+  anonymous `/app` redirect.
+- **Cytoscape canvas pixels (`graph-canvas.spec.ts`):** probes the real layered canvases drawn
+  by Cytoscape (painted layers, opaque pixel count, distinct colours, painted bounding box and
+  per-layer hashes), then selects the top-attention node and asserts the canvas signature
+  changes — proof the graph is rasterised and repaints on selection, without screenshot
+  baselines.
+- **Printable report and browser PDF (`report-print.spec.ts`):** stubs `window.print` before
+  the report iframe loads, asserts `Print / Save as PDF` loads the same-origin printable iframe
+  and calls print once per click (reusing the iframe on the second click), then opens
+  `/api/v1/scans/<id>/report?format=html` and renders it with headless Chromium `page.pdf()`
+  (A4, print backgrounds), asserting `%PDF-`, >10 KB and at least two page objects. The native
+  browser print dialog itself is not automated.
+- **Mobile viewport (`mobile.spec.ts`):** 390×844 touch viewport across `/`, `/methodology`,
+  `/login`, `/register`, dashboard, paste scan (C source with functions), workspace tabs
+  Overview/Findings/Functions/Report, report actions and methodology; asserts no horizontal
+  overflow, ≥23.5 px touch targets inside the viewport, the skip link focuses `#main` via
+  Tab/Enter, and report actions stay on screen. This is Chromium touch emulation, not a real
+  device pass.
+- **Accessibility (`accessibility.spec.ts`):** `@axe-core/playwright` (axe-core 4.14.1, MPL-2.0)
+  scans public pages, dashboard, intake (paste + upload), workspace tabs, finding detail,
+  graph table view and graph explorer with the `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa` tags
+  under reduced motion and asserts zero violations. Automated axe checks are not a full WCAG
+  audit or manual screen-reader pass.
+
+The E2E stack should set `RATE_LIMIT_ENABLED=false` (as the CI `e2e` job does): the suite
+registers a fresh user per spec from one loopback IP and the per-IP register limiter
+(20 hits / 300 s) would otherwise return `429 RATE_LIMITED` on repeated local runs. Rate
+limiting stays covered by backend tests. `@axe-core/playwright` is a devDependency of `e2e/`
+only, not of the frontend app.
 
 ```powershell
 cd e2e
@@ -260,8 +290,10 @@ does not mock the backend.
   `alembic upgrade head`, full `pytest -q` against a dedicated test database.
 - **frontend**: Node 20, `npm ci`, `npm run build`, `npm test -- --run`.
 - **e2e** (added 2026-12-31): builds the SPA, applies migrations to a `postgres:16` service,
-  starts uvicorn serving the built SPA with real Semgrep/Bandit/model artifact, installs
-  Chromium and runs `e2e/` with Playwright; diagnostics upload on failure.
+  starts uvicorn serving the built SPA with real Semgrep/Bandit/model artifact
+  (`RATE_LIMIT_ENABLED=false` for the test stack only), installs Chromium and runs all 10
+  `e2e/` Playwright tests (journeys, canvas pixels, report/PDF, mobile viewport, axe); traces,
+  screenshots and Playwright report upload on failure.
 - **docker**: `docker build -f docker/Dockerfile .` only (no push, no registry login).
 
 The workflow ran on GitHub Actions for `main`: run `52700306836` at `c123fae` (Docker hardening)
@@ -376,7 +408,9 @@ changes on every run; commands and the full record are in `docs/handoffs/W12.md`
   `docker compose up --build`, health, smoke 11/11, E2E 5/5, restart idempotency); after the
   P0-1 recalibration the Playwright E2E assertions were updated to the current disclosure copy
   and re-run against a local uvicorn + portable PostgreSQL 16 stack on 2026-12-31 (**5 passed,
-  22.6 s**). The free backup route (local Compose + Cloudflare
+  22.6 s**). After adding the canvas, report/PDF, mobile and axe specs the full suite passed
+  locally on 2026-12-31 (**10 passed, 57.2 s**, two consecutive runs), with backend **565
+  passed** and frontend **22 files / 214 tests** + build green. The free backup route (local Compose + Cloudflare
   Quick Tunnel) was verified publicly on 2026-12-30: public health 200, SPA `/` and `/login` with
   security headers, JSON API 404, and public smoke **11/11 exit 0** in both the default
   development profile and a temporary production profile (`ENV=production`,
@@ -384,9 +418,14 @@ changes on every run; commands and the full record are in `docs/handoffs/W12.md`
   Quick Tunnel URL is temporary and changes each run; HF/Neon hosting remains unexecuted (no
   accounts; Docker Spaces on personal free accounts were paid on 2026-12-28). Exact commands are
   in `docs/deploy-free.md`.
-- **Browser coverage:** Playwright E2E ran in headless Chromium; Cytoscape canvas pixels and the
-  browser Print → Save-as-PDF dialog were not asserted (the graph table/inspector and report
-  HTML are). Print-to-PDF is verified only as browser functionality, not pixel output.
+- **Browser coverage:** Playwright E2E runs in headless Chromium (10 tests: journeys, Cytoscape
+  canvas pixel probe + repaint on selection, printable report iframe + Chromium A4 `page.pdf()`
+  output, 390×844 touch-emulated mobile viewport, axe-core WCAG 2.0/2.1 A+AA scan). Limits:
+  the native browser Print dialog and cross-browser print CSS are not automated (print is
+  stubbed and PDF output is checked only for valid bytes/pages, not pixel layout); the
+  Cytoscape check is a pixel probe, not screenshot-baseline visual regression; mobile coverage
+  is viewport/touch emulation, not a real device; axe-core is an automated subset, not a full
+  WCAG 2.2 or manual screen-reader audit.
 - **UI state:** findings filters and pagination are component-local; `?finding=` deep links only
   resolve within the first 100 findings. `?tab=` and `?function=` are URL-persisted.
 - **Frontend bundle:** code-split into vendor, CodeMirror, Cytoscape and language chunks (largest
@@ -420,8 +459,9 @@ accuracy beyond the prototype, broader language coverage, and any paid hosting o
 ## Release notes
 
 - [`docs/releases/prototype-v0.2.md`](docs/releases/prototype-v0.2.md) - post-release hardening:
-  model honesty/calibration, Docker and CI fixes, browser E2E in CI, MIT license and verified
-  evidence (2026-12-31).
+  model honesty/calibration, Docker and CI fixes, browser E2E in CI, MIT license, expanded
+  browser/UI coverage (canvas pixels, print/PDF, mobile viewport, axe accessibility) and
+  verified evidence (2026-12-31).
 
 ## License
 
@@ -435,4 +475,5 @@ lists `c-uda`). Dependencies keep their own licenses: Bandit (Apache-2.0), Semgr
 (LGPL-2.1-or-later, invoked as a separate binary), PyTorch (BSD-3-Clause), FastAPI (MIT),
 Starlette (BSD-3-Clause), psycopg (LGPL-3.0), argon2-cffi (MIT), tree-sitter / tree-sitter-cpp
 (MIT), React, Cytoscape and CodeMirror (MIT), TypeScript and Playwright (Apache-2.0), Vite and
-Vitest (MIT). See [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) for versions and details.
+Vitest (MIT), `@axe-core/playwright` / axe-core (MPL-2.0, E2E devDependency only). See
+[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) for versions and details.

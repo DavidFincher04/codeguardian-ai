@@ -35,6 +35,13 @@ CONTENT_SECURITY_POLICY = (
     "form-action 'self'"
 )
 
+# The printable HTML report is loaded into a hidden same-origin iframe by the
+# "Print / Save as PDF" action, so that one successful response allows
+# same-origin framing only. Every other response keeps `frame-ancestors 'none'`.
+REPORT_HTML_CONTENT_SECURITY_POLICY = CONTENT_SECURITY_POLICY.replace(
+    "frame-ancestors 'none'", "frame-ancestors 'self'"
+)
+
 # Security headers added to every response (API, errors and SPA HTML/assets).
 SECURITY_HEADERS: dict[str, str] = {
     "Content-Security-Policy": CONTENT_SECURITY_POLICY,
@@ -44,9 +51,19 @@ SECURITY_HEADERS: dict[str, str] = {
 }
 
 
-def apply_security_headers(headers: Any) -> None:
-    """Set the frozen security headers on a mutable header collection."""
+def apply_security_headers(
+    headers: Any, *, allow_same_origin_framing: bool = False
+) -> None:
+    """Set the frozen security headers on a mutable header collection.
+
+    ``allow_same_origin_framing`` is only for the successful printable HTML
+    report response so the SPA can print it from a same-origin iframe.
+    """
     for name, value in SECURITY_HEADERS.items():
+        if allow_same_origin_framing and name == "Content-Security-Policy":
+            value = REPORT_HTML_CONTENT_SECURITY_POLICY
+        elif allow_same_origin_framing and name == "X-Frame-Options":
+            value = "SAMEORIGIN"
         headers[name] = value
 
 # Explicit Argon2id parameters (argon2-cffi defaults, pinned for clarity).
@@ -165,6 +182,7 @@ def clear_session_cookie(response: Response) -> None:
 
 __all__ = [
     "CONTENT_SECURITY_POLICY",
+    "REPORT_HTML_CONTENT_SECURITY_POLICY",
     "JWT_ALGORITHM",
     "SECURITY_HEADERS",
     "SESSION_COOKIE_NAME",

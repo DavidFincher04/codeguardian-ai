@@ -5,7 +5,7 @@ This file summarizes the third-party components actually used by the project
 and their licenses, verified against `backend/pyproject.toml`,
 `backend/requirements-tools.txt`, `frontend/package.json`,
 `frontend/package-lock.json`, `e2e/package.json`, `e2e/package-lock.json` and
-installed package metadata on 2026-12-30. Backend manifests declare version
+installed package metadata on 2026-12-31. Backend manifests declare version
 ranges; the versions listed below are those resolved in the verification
 environment, while frontend/E2E versions are pinned by their lockfiles.
 
@@ -96,6 +96,8 @@ distribution.
 | Vitest | 2.1.9 | MIT |
 | jsdom | 25.0.1 | MIT |
 | Playwright (`@playwright/test`, frontend and `e2e/`) | 1.66.1 | Apache-2.0 |
+| `@axe-core/playwright` (E2E devDependency) | 4.14.1 | MPL-2.0 |
+| axe-core (transitive via `@axe-core/playwright`) | 4.14.1 | MPL-2.0 |
 | TypeScript | 5.6.3 | Apache-2.0 |
 | `@testing-library/react` | 16.3.3 | MIT |
 | `@testing-library/jest-dom` | 6.9.1 | MIT |
