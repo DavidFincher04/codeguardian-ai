@@ -150,6 +150,8 @@ Added after the `prototype-v0.2` tag/release was published; the tag and release 
   - Backend `pytest -q`: **565 passed**, 1 warning, 91.98 s, exit 0.
   - Frontend `npm test -- --run`: **22 files / 214 tests passed**; `npm run build` exit 0.
   - Playwright E2E: **10 passed (57.2 s)**, exit 0, in two consecutive full local runs.
+  - CI: commit `d97d523` on `main`; GitHub Actions run `52983463117` passed all four jobs
+    (Backend tests, Frontend build and tests, Browser E2E, Docker image build).
 - **Limits:** the native browser print dialog and cross-browser print CSS/pixel layout are not
   automated (print is stubbed; PDF output is checked for valid bytes/pages only); the Cytoscape
   check is a pixel probe, not screenshot-baseline visual regression; mobile coverage is

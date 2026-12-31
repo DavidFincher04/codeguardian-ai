@@ -402,8 +402,10 @@ changes on every run; commands and the full record are in `docs/handoffs/W12.md`
 - **Worker:** single in-process thread and in-memory queue; a restart fails in-flight scans
   (`SERVER_RESTARTED`). No horizontal scaling; one Uvicorn process only.
 - **Deployment:** GitHub Actions CI runs backend, frontend, browser E2E (added 2026-12-31) and
-  Docker image build jobs; run `52891943962` at `a7666c7` passed all four (earlier
-  `52767461004` at `627a7e6`, `52738303373` at `e43c313` and `52677930304` at `c41a152`).
+  Docker image build jobs; run `52983463117` at `d97d523` (expanded 10-test E2E suite) and
+  run `52925210616` at `de128ff` (release notes) passed all four, as did `52891943962` at
+  `a7666c7` (earlier `52767461004` at `627a7e6`, `52738303373` at `e43c313` and `52677930304`
+  at `c41a152`).
   Local Docker Compose was verified on 2026-12-30 (image build,
   `docker compose up --build`, health, smoke 11/11, E2E 5/5, restart idempotency); after the
   P0-1 recalibration the Playwright E2E assertions were updated to the current disclosure copy
