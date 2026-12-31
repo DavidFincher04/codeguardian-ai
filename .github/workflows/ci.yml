@@ -96,6 +96,113 @@ jobs:
       - name: Run unit tests
         run: npm test -- --run
 
+  e2e:
+    name: Browser E2E (Playwright + uvicorn + PostgreSQL 16)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: codeguardian
+          POSTGRES_PASSWORD: codeguardian
+          POSTGRES_DB: codeguardian_e2e
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U codeguardian -d codeguardian_e2e"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgresql+psycopg://codeguardian:codeguardian@localhost:5432/codeguardian_e2e
+      ENV: development
+      COOKIE_SECURE: "false"
+      JWT_SECRET: ci-e2e-only-not-a-production-secret-0123456789abcdef0123456789abcdef
+      FRONTEND_DIST_DIR: ../frontend/dist
+      MODEL_ARTIFACT_DIR: ../ml/artifacts/cag-gnn-v1
+      SEMGREP_RULES_DIR: ./rules/semgrep
+      EXPLANATIONS_DIR: ./rules/explanations
+      SEMGREP_BIN: semgrep
+      E2E_BASE_URL: http://127.0.0.1:7860
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            backend/pyproject.toml
+            backend/requirements-tools.txt
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            e2e/package-lock.json
+
+      - name: Install CPU-only PyTorch
+        run: python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.5,<3.0"
+
+      - name: Install backend and SAST tools
+        run: |
+          python -m pip install -e backend
+          python -m pip install -r backend/requirements-tools.txt
+          semgrep --version
+          bandit --version
+
+      - name: Build frontend
+        working-directory: frontend
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+
+      - name: Install Playwright Chromium
+        working-directory: e2e
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+
+      - name: Apply database migrations
+        working-directory: backend
+        run: python -m alembic upgrade head
+
+      - name: Start backend serving the built SPA
+        working-directory: backend
+        run: |
+          nohup python -m uvicorn app.main:app --host 127.0.0.1 --port 7860 > "$RUNNER_TEMP/uvicorn.log" 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:7860/api/v1/health > "$RUNNER_TEMP/health.json"; then
+              cat "$RUNNER_TEMP/health.json"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "Backend did not become healthy"
+          cat "$RUNNER_TEMP/uvicorn.log"
+          exit 1
+
+      - name: Run Playwright E2E
+        working-directory: e2e
+        run: npx playwright test --reporter=line
+
+      - name: Upload E2E diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-diagnostics
+          path: |
+            e2e/test-results
+            ${{ runner.temp }}/uvicorn.log
+          if-no-files-found: ignore
+          retention-days: 7
+
   docker:
     name: Docker image build (no push)
     runs-on: ubuntu-latest

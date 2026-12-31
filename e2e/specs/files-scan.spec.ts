@@ -167,7 +167,11 @@ test.describe("File-upload scan journey", () => {
     });
     await expect(page.getByText("0.5078").first()).toBeVisible();
     await expect(
-      page.getByText(/demonstration signal only, not a working vulnerability detector/).first(),
+      page
+        .getByText(
+          /treat risk bands as a demonstration signal rather than a working vulnerability detector/,
+        )
+        .first(),
     ).toBeVisible();
     await expect(
       page.getByRole("heading", { name: "Active rule summary" }),

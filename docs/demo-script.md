@@ -187,10 +187,13 @@ blocks scripts and external assets. Every number on this page comes from the com
   2026-12-28 Docker Spaces on personal free HF accounts required a paid plan, so the runbook
   (`docs/deploy-free.md`) never pays: it documents Neon + HF steps if a free route exists, and
   the free backup route — local Docker Compose + Cloudflare Quick Tunnel — for a live demo URL.
-  The GitHub Actions CI runs (backend, frontend, Docker image build) passed on `main` (latest
-  checked run `52738303373` at `e43c313`, earlier `52700306836` at `c123fae`). Local Docker
-  Compose was verified on 2026-12-30 (image build, `docker compose up --build`, health, smoke
-  11/11, Playwright E2E 5/5, restart idempotency). The free backup route was exercised publicly
+  The GitHub Actions CI runs (backend, frontend, browser E2E added 2026-12-31, Docker image
+  build) on `main` through run `52767461004` at `627a7e6` passed (earlier `52738303373` at
+  `e43c313` and `52700306836` at `c123fae`). Local Docker Compose was verified on 2026-12-30 (image build,
+  `docker compose up --build`, health, smoke 11/11, Playwright E2E 5/5, restart idempotency);
+  after P0-1 the E2E assertions were updated to the current disclosure copy and re-run on
+  2026-12-31 against local uvicorn + portable PostgreSQL 16 (**5 passed, 22.6 s**). The free
+  backup route was exercised publicly
   on 2026-12-30: local Compose + Cloudflare Quick Tunnel (cloudflared 2026.12.2, ephemeral URL
   `https://arguments-domains-passion-predictions.trycloudflare.com`) served `/` and `/login` with
   security headers, returned JSON 404 for an unknown API route, and passed

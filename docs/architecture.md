@@ -216,7 +216,8 @@ PostgreSQL 16 via SQLAlchemy 2 + psycopg 3. Five tables:
   `alembic upgrade head`, then `exec`s one Uvicorn process on `$PORT` (7860).
 - `docker-compose.yml` runs `postgres:16` with a named volume/healthcheck plus the app.
 - `.github/workflows/ci.yml` uses only free GitHub-hosted runners: backend pytest with a
-  `postgres:16` service, frontend build + tests, and a Docker build (no push/secrets).
+  `postgres:16` service, frontend build + tests, browser E2E (Playwright against uvicorn +
+  `postgres:16` + built SPA, added 2026-12-31), and a Docker build (no push/secrets).
 - `scripts/smoke_public.py` is a stdlib-only smoke client for any base URL.
 
 ## 3. Data flow and scan sequence
@@ -282,9 +283,10 @@ response model → JSON with error envelope on any failure.
 
 ## 6. Verification map
 
-- Backend unit/integration/contract tests: `backend/tests/` (535 tests at W12).
-- Frontend unit/component tests: `frontend/src/**/*.test.tsx` (21 files, 211 tests) and
-  `npm run build`.
+- Backend unit/integration/contract tests: `backend/tests/` (535 tests at W12; 564 after the
+  P0-1 recalibration on 2026-12-30).
+- Frontend unit/component tests: `frontend/src/**/*.test.tsx` (22 files, 214 tests after P0-1)
+  and `npm run build`.
 - Browser journeys: `e2e/specs/*.spec.ts` (5 tests, headless Chromium) — see
   `docs/handoffs/W12.md` for the exact run.
 - Smoke client: `scripts/smoke_public.py`.

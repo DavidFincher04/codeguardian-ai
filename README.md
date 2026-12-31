@@ -213,12 +213,12 @@ All commands below were run in the W12 environment except where noted; exact cou
 evidence are in [`docs/handoffs/W12.md`](docs/handoffs/W12.md).
 
 ```powershell
-# Backend (535 tests; needs PostgreSQL and Bandit/Semgrep installed)
+# Backend (564 tests; needs PostgreSQL and Bandit/Semgrep installed)
 cd backend
 $env:TEST_DATABASE_URL = "postgresql+psycopg://codeguardian:codeguardian@localhost:5432/codeguardian_test"
 .\.venv\Scripts\python.exe -m pytest -q
 
-# Frontend (21 files / 211 tests + production build)
+# Frontend (22 files / 214 tests + production build)
 cd ..\frontend
 npm ci
 npm test -- --run
@@ -259,11 +259,15 @@ does not mock the backend.
 - **backend**: Python 3.12 + `postgres:16` service, CPU PyTorch, `requirements-tools.txt`,
   `alembic upgrade head`, full `pytest -q` against a dedicated test database.
 - **frontend**: Node 20, `npm ci`, `npm run build`, `npm test -- --run`.
+- **e2e** (added 2026-12-31): builds the SPA, applies migrations to a `postgres:16` service,
+  starts uvicorn serving the built SPA with real Semgrep/Bandit/model artifact, installs
+  Chromium and runs `e2e/` with Playwright; diagnostics upload on failure.
 - **docker**: `docker build -f docker/Dockerfile .` only (no push, no registry login).
 
 The workflow ran on GitHub Actions for `main`: run `52700306836` at `c123fae` (Docker hardening)
-and earlier `52677930304` at `c41a152` / `52677242476` at `ba7e882` passed all three jobs,
-including the Docker image build. A temporary public demo was verified on 2026-12-30 with local
+and earlier `52677930304` at `c41a152` / `52677242476` at `ba7e882` passed all three original
+jobs, including the Docker image build; runs `52738303373` at `e43c313` and `52767461004` at
+`627a7e6` also passed. A temporary public demo was verified on 2026-12-30 with local
 Docker Compose + a Cloudflare Quick Tunnel (ephemeral URL); see the deployment notes below.
 
 ## Dataset, model and artifact provenance
@@ -364,10 +368,13 @@ changes on every run; commands and the full record are in `docs/handoffs/W12.md`
   line.
 - **Worker:** single in-process thread and in-memory queue; a restart fails in-flight scans
   (`SERVER_RESTARTED`). No horizontal scaling; one Uvicorn process only.
-- **Deployment:** GitHub Actions CI (backend, frontend and Docker image build) passed on `main`
-  (latest checked runs `52738303373` at `e43c313` and earlier `52677930304` at `c41a152`). Local
-  Docker Compose was verified on 2026-12-30 (image build, `docker compose up --build`, health,
-  smoke 11/11, E2E 5/5, restart idempotency). The free backup route (local Compose + Cloudflare
+- **Deployment:** GitHub Actions CI runs backend, frontend, browser E2E (added 2026-12-31) and
+  Docker image build jobs; runs on `main` through `52767461004` at `627a7e6` passed (earlier
+  `52738303373` at `e43c313` and `52677930304` at `c41a152`). Local Docker Compose was verified on 2026-12-30 (image build,
+  `docker compose up --build`, health, smoke 11/11, E2E 5/5, restart idempotency); after the
+  P0-1 recalibration the Playwright E2E assertions were updated to the current disclosure copy
+  and re-run against a local uvicorn + portable PostgreSQL 16 stack on 2026-12-31 (**5 passed,
+  22.6 s**). The free backup route (local Compose + Cloudflare
   Quick Tunnel) was verified publicly on 2026-12-30: public health 200, SPA `/` and `/login` with
   security headers, JSON API 404, and public smoke **11/11 exit 0** in both the default
   development profile and a temporary production profile (`ENV=production`,

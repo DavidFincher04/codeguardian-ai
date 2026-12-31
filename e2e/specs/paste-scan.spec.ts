@@ -77,7 +77,7 @@ test.describe("Paste-code scan journey", () => {
       page.getByRole("heading", { name: "Report actions" }),
     ).toBeVisible({ timeout: 30_000 });
     await expect(
-      page.getByText(/Risk bands are security-defect risk signals/),
+      page.getByText(/Demo signal: risk bands are security-defect risk signals/i),
     ).toBeVisible();
     await expect(
       page.getByText(/demonstration signal, not a working detector/),
