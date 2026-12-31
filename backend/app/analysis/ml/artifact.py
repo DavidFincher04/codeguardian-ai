@@ -12,17 +12,17 @@ import json
 import math
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-import torch
-
-from .model import (
-    CagGnn,
+from .schema import (
     DEFAULT_CONFIG,
     EDGE_TYPES,
     NODE_KINDS,
     SPECIAL_TOKENS,
 )
+
+if TYPE_CHECKING:
+    from .model import CagGnn
 
 ARTIFACT_VERSION = "cag-gnn-v1"
 REQUIRED_FILES: tuple[str, ...] = (
@@ -43,6 +43,16 @@ class ArtifactStatus:
     ok: bool
     model_version: str | None
     detail: str | None = None
+
+
+@dataclass(frozen=True)
+class ArtifactMetadata:
+    artifact_dir: Path
+    artifact_version: str
+    config: dict[str, Any]
+    vocab: dict[str, Any]
+    token_to_id: dict[str, int]
+    thresholds: dict[str, Any]
 
 
 @dataclass
@@ -197,8 +207,8 @@ def _validate_thresholds(thresholds: Any) -> dict[str, Any]:
     return thresholds
 
 
-def load_artifact(artifact_dir: Path) -> LoadedArtifact:
-    """Verify and load the artifact, or raise :class:`ModelUnavailable`."""
+def verify_artifact_metadata(artifact_dir: Path) -> ArtifactMetadata:
+    """Verify artifact files and JSON metadata without importing PyTorch."""
     directory = Path(artifact_dir)
     if not directory.is_dir():
         raise ModelUnavailable("model artifact directory not found")
@@ -212,6 +222,25 @@ def load_artifact(artifact_dir: Path) -> LoadedArtifact:
         raise ModelUnavailable("model version does not match the artifact manifest")
     thresholds = _read_json(directory / "thresholds.json", label="thresholds.json")
     thresholds = _validate_thresholds(thresholds)
+    return ArtifactMetadata(
+        artifact_dir=directory,
+        artifact_version=str(manifest["artifact_version"]),
+        config=dict(config),
+        vocab=dict(vocab),
+        token_to_id=token_to_id,
+        thresholds=dict(thresholds),
+    )
+
+
+def load_artifact(artifact_dir: Path) -> LoadedArtifact:
+    """Verify and load the artifact, or raise :class:`ModelUnavailable`."""
+    metadata = verify_artifact_metadata(artifact_dir)
+    directory = metadata.artifact_dir
+
+    # Import PyTorch lazily so metadata-only checks (health) stay lightweight.
+    import torch
+
+    from .model import CagGnn
 
     try:
         state_dict = torch.load(
@@ -226,7 +255,7 @@ def load_artifact(artifact_dir: Path) -> LoadedArtifact:
         raise ModelUnavailable("model weights are not a valid state_dict")
 
     try:
-        model = CagGnn(config, len(token_to_id))
+        model = CagGnn(metadata.config, len(metadata.token_to_id))
         model.load_state_dict(state_dict, strict=True)
         model.to("cpu")
         model.eval()
@@ -235,10 +264,10 @@ def load_artifact(artifact_dir: Path) -> LoadedArtifact:
 
     return LoadedArtifact(
         artifact_dir=directory,
-        artifact_version=str(manifest["artifact_version"]),
-        config=dict(config),
-        vocab=dict(vocab),
-        token_to_id=token_to_id,
-        thresholds=dict(thresholds),
+        artifact_version=metadata.artifact_version,
+        config=dict(metadata.config),
+        vocab=dict(metadata.vocab),
+        token_to_id=metadata.token_to_id,
+        thresholds=dict(metadata.thresholds),
         model=model,
     )

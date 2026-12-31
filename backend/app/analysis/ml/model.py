@@ -14,42 +14,14 @@ from typing import Any
 import torch
 from torch import Tensor, nn
 
-NODE_KINDS: tuple[str, ...] = (
-    "entry",
-    "exit",
-    "declaration",
-    "assignment",
-    "call",
-    "if",
-    "loop",
-    "switch",
-    "return",
-    "jump",
-    "block-other",
-    "expression-other",
+from .schema import (
+    DEFAULT_CONFIG,
+    EDGE_TYPES,
+    NODE_KINDS,
+    PAD_ID,
+    SPECIAL_TOKENS,
+    UNK_ID,
 )
-
-EDGE_TYPES: tuple[str, ...] = ("ast", "cfg", "control", "data", "dom", "postdom")
-
-SPECIAL_TOKENS: tuple[str, ...] = ("<PAD>", "<UNK>", "<STR>", "<NUM>")
-
-PAD_ID = 0
-UNK_ID = 1
-
-DEFAULT_CONFIG: dict[str, Any] = {
-    "schema_version": 1,
-    "model_version": "cag-gnn-v1",
-    "model_class": "CagGnn",
-    "node_kinds": list(NODE_KINDS),
-    "edge_types": list(EDGE_TYPES),
-    "max_tokens": 10,
-    "token_embedding_dim": 32,
-    "node_kind_embedding_dim": 16,
-    "hidden_dim": 64,
-    "num_layers": 2,
-    "dropout": 0.2,
-    "classifier_hidden_dim": 64,
-}
 
 
 class GraphEncodingError(ValueError):

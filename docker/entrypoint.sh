@@ -34,4 +34,9 @@ if [ "$#" -gt 0 ]; then
 fi
 
 echo "[entrypoint] starting uvicorn on 0.0.0.0:${PORT} (single process, no reload)"
+# Keep numerical libraries single-threaded on small CPU/memory instances.
+export OMP_NUM_THREADS="${OMP_NUM_THREADS:-1}"
+export MKL_NUM_THREADS="${MKL_NUM_THREADS:-1}"
+export OPENBLAS_NUM_THREADS="${OPENBLAS_NUM_THREADS:-1}"
+export NUMEXPR_NUM_THREADS="${NUMEXPR_NUM_THREADS:-1}"
 exec uvicorn app.main:app --host 0.0.0.0 --port "$PORT"

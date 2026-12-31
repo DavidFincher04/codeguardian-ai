@@ -535,16 +535,18 @@ def test_routing_js_only_invokes_semgrep_with_required_flags(
     assert len(calls) == 1
     argv = calls[0]["argv"]
     assert argv[0] == "semgrep"
-    assert argv[1:6] == [
+    assert argv[1:8] == [
         "--config",
         str(load_settings().semgrep_rules_dir),
         "--json",
         "--metrics=off",
         "--disable-version-check",
+        "--jobs=1",
+        "--max-memory=256",
     ]
-    assert len(argv) == 7
-    assert argv[6].endswith("app.js")
-    assert Path(argv[6]).resolve().is_relative_to(tmp_path.resolve())
+    assert len(argv) == 9
+    assert argv[8].endswith("app.js")
+    assert Path(argv[8]).resolve().is_relative_to(tmp_path.resolve())
     assert calls[0]["cwd"] == tmp_path
     assert calls[0]["timeout"] == 45.0
 

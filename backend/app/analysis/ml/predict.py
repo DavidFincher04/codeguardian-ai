@@ -8,22 +8,18 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Protocol, runtime_checkable
-
-import torch
+from typing import TYPE_CHECKING, Any, Protocol, runtime_checkable
 
 from .artifact import (
     ArtifactStatus,
     LoadedArtifact,
     ModelUnavailable,
     load_artifact,
+    verify_artifact_metadata,
 )
-from .model import (
-    EncodedGraph,
-    encode_graph,
-    forward_encoded,
-    split_attention,
-)
+
+if TYPE_CHECKING:
+    from .model import EncodedGraph
 
 DEFAULT_BATCH_SIZE = 32
 
@@ -68,6 +64,17 @@ class TorchScorer:
         )
         self._batch_size = max(1, int(batch_size))
         self.model_version = artifact.artifact_version
+        # Keep CPU inference bounded on small containers (Render free tier).
+        import torch
+
+        try:
+            torch.set_num_threads(1)
+        except Exception:  # noqa: BLE001 - best-effort runtime tuning
+            pass
+        try:
+            torch.set_num_interop_threads(1)
+        except Exception:  # noqa: BLE001 - can only be set once per process
+            pass
 
     def _band(self, probability: float) -> str:
         if probability < self._low_max:
@@ -77,6 +84,10 @@ class TorchScorer:
         return "high"
 
     def _score_chunk(self, chunk: Sequence[GraphInput]) -> list[MlScore]:
+        import torch
+
+        from .model import encode_graph, forward_encoded, split_attention
+
         encoded: list[EncodedGraph] = []
         for item in chunk:
             encoded.append(
@@ -118,6 +129,8 @@ class TorchScorer:
         for item in inputs:
             if not isinstance(item, GraphInput):
                 raise TypeError("score_graphs expects GraphInput items")
+        import torch
+
         results: list[MlScore] = []
         self._model.eval()
         with torch.inference_mode():
@@ -139,16 +152,18 @@ def load_scorer(artifact_dir: Path) -> Scorer:
 
 
 def artifact_status(artifact_dir: Path) -> ArtifactStatus:
-    """Report artifact availability without raising."""
+    """Report artifact availability without raising or importing PyTorch."""
     try:
-        artifact = load_artifact(Path(artifact_dir))
+        metadata = verify_artifact_metadata(Path(artifact_dir))
     except ModelUnavailable as exc:
         return ArtifactStatus(ok=False, model_version=None, detail=str(exc))
     except Exception:  # noqa: BLE001 - status must never raise
         return ArtifactStatus(
             ok=False, model_version=None, detail="model artifact could not be loaded"
         )
-    return ArtifactStatus(ok=True, model_version=artifact.artifact_version, detail=None)
+    return ArtifactStatus(
+        ok=True, model_version=metadata.artifact_version, detail=None
+    )
 
 
 __all__ = [

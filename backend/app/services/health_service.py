@@ -217,6 +217,20 @@ def _probe_tool_uncached(
     *, tool: str, executable_spec: str, package_name: str, timeout: float
 ) -> _ToolResult:
     executable = _resolve_executable(executable_spec)
+    try:
+        package_version: str | None = importlib.metadata.version(package_name)
+    except importlib.metadata.PackageNotFoundError:
+        package_version = None
+    except Exception:  # noqa: BLE001 - metadata failures mean unavailable
+        package_version = None
+
+    # Fast path: an installed distribution plus a resolvable console script is
+    # a truthful availability check without spawning a slow ``--version``
+    # process (Semgrep's CLI startup can exceed the health timeout on a
+    # 0.1-CPU free instance). Scans still report real tool failures.
+    if executable is not None and package_version is not None:
+        return _ToolResult(ok=True, version=package_version)
+
     if executable is not None:
         ok, output, detail = _run_version_command([executable, "--version"], timeout)
         if ok:
@@ -233,13 +247,6 @@ def _probe_tool_uncached(
     # Fallback: the Python package may be importable as a module even when its
     # console script is not on PATH. Treat it as available only if the module
     # actually runs and reports a version.
-    try:
-        package_version = importlib.metadata.version(package_name)
-    except importlib.metadata.PackageNotFoundError:
-        package_version = None
-    except Exception:  # noqa: BLE001 - metadata failures mean unavailable
-        package_version = None
-
     if package_version is not None:
         ok, output, detail = _run_version_command(
             [sys.executable, "-m", package_name, "--version"], timeout

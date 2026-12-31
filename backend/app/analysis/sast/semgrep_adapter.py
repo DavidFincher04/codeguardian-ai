@@ -22,6 +22,12 @@ from app.analysis.sast.runner import run_command
 from app.analysis.sast.staging import StagedFile, lookup_path
 from app.analysis.sast.types import AnalysisDiagnostic, RawFinding, ToolStatus
 
+# Bound Semgrep resources for small containers (Render free tier: 0.1 CPU,
+# 512 MB). Semgrep otherwise defaults to one worker per logical core (which
+# can be many on shared hosts) and an unbounded memory budget.
+SEMGREP_JOBS = "1"
+SEMGREP_MAX_MEMORY_MB = "256"
+
 
 def resolve_semgrep_binary(configured: str) -> str | None:
     raw = (configured or "").strip()
@@ -215,6 +221,8 @@ def run_semgrep(
         "--json",
         "--metrics=off",
         "--disable-version-check",
+        f"--jobs={SEMGREP_JOBS}",
+        f"--max-memory={SEMGREP_MAX_MEMORY_MB}",
         *[str(item.path) for item in staged_files],
     ]
     result = run_command(

@@ -22,7 +22,6 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.analysis.cag import CAG_DEFAULT_MODE, CagFile, analyze_cpp_files
-from app.analysis.ml import GraphInput, ModelUnavailable, load_scorer
 from app.analysis.sast import SourceFile, run_sast
 from app.core.config import settings
 from app.db import SessionLocal
@@ -479,6 +478,13 @@ def _mark_model_unavailable(
         row.graph = _graph_with_null_attention(row.graph)
 
 
+def load_scorer(artifact_dir: Path) -> Any:
+    """Lazily resolve the ML scorer so SAST-only scans never import PyTorch."""
+    from app.analysis.ml import load_scorer as _load_scorer
+
+    return _load_scorer(artifact_dir)
+
+
 def _score_functions(
     session: Session,
     scan: Scan,
@@ -487,6 +493,8 @@ def _score_functions(
     *,
     file_name_by_id: Mapping[str, str],
 ) -> None:
+    from app.analysis.ml import GraphInput, ModelUnavailable
+
     loaded = (
         session.execute(
             select(FunctionAnalysis).where(FunctionAnalysis.id.in_(pending_ids))

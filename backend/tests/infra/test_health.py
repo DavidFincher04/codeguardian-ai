@@ -410,6 +410,36 @@ def _completed(returncode: int = 0, stdout: str = "", stderr: str = "") -> Any:
     )
 
 
+def _no_package_metadata(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(
+        health_service.importlib.metadata,
+        "version",
+        lambda _name: (_ for _ in ()).throw(
+            health_service.importlib.metadata.PackageNotFoundError("missing")
+        ),
+    )
+
+
+def test_tool_probe_prefers_installed_metadata_without_subprocess(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(health_service.shutil, "which", lambda name: f"/usr/bin/{name}")
+    monkeypatch.setattr(
+        health_service.importlib.metadata, "version", lambda _name: "1.190.0"
+    )
+
+    def fail_run(*_args: Any, **_kwargs: Any) -> Any:
+        raise AssertionError("installed metadata fast path must not spawn a subprocess")
+
+    monkeypatch.setattr(health_service.subprocess, "run", fail_run)
+
+    result = health_service._probe_semgrep(
+        SimpleNamespace(semgrep_bin="semgrep", tool_timeout_seconds=5)
+    )
+
+    assert result == SemgrepCheck(ok=True, version="1.190.0", detail=None)
+
+
 def test_semgrep_probe_parses_version_and_caches_in_process(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -421,6 +451,7 @@ def test_semgrep_probe_parses_version_and_caches_in_process(
         assert kwargs["timeout"] == 5.0
         return _completed(stdout="1.95.0\n")
 
+    _no_package_metadata(monkeypatch)
     monkeypatch.setattr(health_service.shutil, "which", lambda name: f"/usr/bin/{name}")
     monkeypatch.setattr(health_service.subprocess, "run", fake_run)
     settings = SimpleNamespace(semgrep_bin="semgrep", tool_timeout_seconds=5)
@@ -440,6 +471,7 @@ def test_semgrep_probe_parses_version_and_caches_in_process(
 def test_bandit_probe_parses_version_from_multiline_output(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    _no_package_metadata(monkeypatch)
     monkeypatch.setattr(health_service.shutil, "which", lambda name: f"/usr/bin/{name}")
     monkeypatch.setattr(
         health_service.subprocess,
@@ -501,6 +533,7 @@ def test_semgrep_probe_uses_script_beside_interpreter_when_not_on_path(
     script = tmp_path / script_name
     script.write_text("")
     commands: list[list[str]] = []
+    _no_package_metadata(monkeypatch)
     monkeypatch.setattr(health_service.shutil, "which", lambda _name: None)
     monkeypatch.setattr(health_service.sys, "executable", str(fake_python))
     monkeypatch.setattr(
@@ -544,6 +577,7 @@ def test_tool_probe_falls_back_to_python_module_when_script_missing(
 def test_tool_probe_nonzero_exit_and_timeout_are_not_ok(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    _no_package_metadata(monkeypatch)
     monkeypatch.setattr(health_service.shutil, "which", lambda name: f"/usr/bin/{name}")
     monkeypatch.setattr(
         health_service.subprocess, "run", lambda *_a, **_k: _completed(returncode=2)
@@ -576,6 +610,7 @@ def test_tool_probe_timeout_is_capped_for_health(monkeypatch: pytest.MonkeyPatch
         seen_timeouts.append(kwargs["timeout"])
         return _completed(stdout="1.95.0\n")
 
+    _no_package_metadata(monkeypatch)
     monkeypatch.setattr(health_service.shutil, "which", lambda name: f"/usr/bin/{name}")
     monkeypatch.setattr(health_service.subprocess, "run", fake_run)
 
