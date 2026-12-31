@@ -206,10 +206,16 @@ blocks scripts and external assets. Every number on this page comes from the com
   `https://arguments-domains-passion-predictions.trycloudflare.com`) served `/` and `/login` with
   security headers, returned JSON 404 for an unknown API route, and passed
   `scripts/smoke_public.py` **11/11 exit 0**; a temporary production profile (`ENV=production`,
-  `COOKIE_SECURE=true`) also passed 11/11 with a `Secure` `HttpOnly` session cookie. No permanent
-  public deployment is hosted (no HF/Neon accounts); the Quick Tunnel URL is temporary and
-  changes each run. Exact commands and evidence are in `docs/handoffs/W12.md` and
-  `docs/deploy-free.md`.
+  `COOKIE_SECURE=true`) also passed 11/11 with a `Secure` `HttpOnly` session cookie. The Quick
+  Tunnel URL is temporary and changes each run. A persistent free deployment is now live at
+  `https://codeguardian-ai-5sfx.onrender.com/` (Neon Free Postgres + Render Free Web Service);
+  after fix `6a1a39d` its health returned `status: "ok"` and public smoke passed **11/11 exit 0**
+  (paste 7.79 s; 5-file files scan 59.27 s `partial`, 16 findings, 9 functions: 8 scored / 1
+  skipped `goto`). Before that fix the free instance reported `degraded` health and restarted
+  during the files scan (`SERVER_RESTARTED`); Render's free instance spins down on idle
+  (cold start ~70–110 s) and is slow under load, so keep the local Compose + Quick Tunnel route
+  ready as a backup and never pay for an upgrade. Exact commands and evidence are in
+  `docs/handoffs/W12.md` and `docs/deploy-free.md`.
 - **Deferred:** GitHub OAuth/repo import, ZIP upload, LLM explanations, pretrained code models,
   dark mode, password reset/email verification, multi-worker queue, server-side PDF, CWE-specific
   ML classification, broader languages.

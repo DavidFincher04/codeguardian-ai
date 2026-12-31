@@ -3,8 +3,9 @@
 Owner: W1 (Infrastructure & Free Deployment). Audience: someone who has never used
 Hugging Face Spaces or Neon before. Every command is copy-pasteable.
 
-> **Facts checked 2026-12-28.** Pricing and free-tier terms change often. Anything that
-> could not be verified on that date is labelled **"verify before Day 19"**.
+> **Facts checked 2026-12-28; persistent free deployment verified 2026-12-31.** Pricing
+> and free-tier terms change often. Anything that could not be verified on that date is
+> labelled **"verify before Day 19"**.
 
 ## 0. Read this first — the free-hosting situation on 2026-12-28
 
@@ -26,6 +27,10 @@ Hugging Face Spaces or Neon before. Every command is copy-pasteable.
   the day.
 - The container itself is free-route agnostic: any host that can run a Docker image
   with port 7860 and inject two environment secrets can run it.
+- **Verified persistent free route (2026-12-31):** Neon Free Postgres + Render Free Web
+  Service building `docker/Dockerfile` from `main`. The live public URL is
+  `https://codeguardian-ai-5sfx.onrender.com/`; see section **e.3** for setup, caveats and
+  the measured post-fix smoke evidence.
 
 ---
 
@@ -343,15 +348,72 @@ These can run the same `docker/Dockerfile` from a GitHub repository. Free tiers 
 frequently; **verify before Day 19** that the tier is still free, requires no card, and
 allows a Dockerfile build. Do not enter payment details and do not upgrade.
 
-- **Render — Free Web Service (Docker):** if still offered, connect the GitHub repo,
-  choose Docker, root `docker/Dockerfile`, port 7860, add `DATABASE_URL`, `JWT_SECRET`,
-  `ENV=production`, `COOKIE_SECURE=true`. Free services spin down on inactivity, so
-  cold starts apply.
+- **Render — Free Web Service (Docker):** verified in use on 2026-12-31 — see **e.3**.
 - **Koyeb — Free instance:** if still offered, deploy the GitHub repo with the
   `docker/Dockerfile`, expose port 7860, set the same four env vars.
 
 If neither is free/available, use e.1 — it has no external dependency besides Docker
 and `cloudflared`.
+
+### e.3 Verified persistent free route (2026-12-31): Render Free + Neon Free
+
+The project is deployed free of charge with no card on file: **Neon Free Postgres** (project
+`morning-sun-59756077`, database `neondb`, direct non-pooler connection string using the
+`postgresql+psycopg://` driver prefix and `?sslmode=require`) and **Render Free Web Service**
+building `docker/Dockerfile` from `main` with `DATABASE_URL`, `JWT_SECRET`, `ENV=production`
+and `COOKIE_SECURE=true` (secrets kept only in the host dashboards; never committed). The
+container runs `alembic upgrade head` and then one Uvicorn process, as described above.
+
+**Public URL:** `https://codeguardian-ai-5sfx.onrender.com/`
+
+**Free-tier behaviour to expect**
+
+- The free instance spins down when idle. The first request after idle or after a deploy can
+  return HTTP 502 or time out for roughly 70–110 seconds while the container starts and
+  migrations run; warm `/api/v1/health` responses then take about 0.4–0.8 s. Warm the URL
+  before a demo (loop in section (d)).
+- The free instance is small (reportedly 0.1 CPU / 512 MB RAM). C/C++ files-mode scans are
+  much slower than locally (59 s for the 5-file sample project vs ~5 s on a laptop).
+- Never enter card details or upgrade; if the free instance is unavailable or overloaded,
+  use e.1 (local Compose + Cloudflare Quick Tunnel) as the fallback.
+
+**Reliability incident and fix (`6a1a39d`)**
+
+- Before this fix, the deployed app served the SPA, auth, paste scans, reports and analytics,
+  but `/api/v1/health` returned `degraded` (Semgrep and Bandit `--version` probes timed out)
+  and the 5-file files-mode scan was interrupted: polling received HTTP 502 about 46 s into
+  the scan, and the scan finished `failed` with diagnostic `SERVER_RESTARTED` ("Server
+  restarted before the scan finished - resubmit."). Render logs/metrics were not accessible,
+  so the exact cause was **not confirmed**; the working hypotheses were memory pressure/OOM
+  or CPU starvation on the free instance while the worker imported PyTorch and launched
+  Semgrep.
+- Commit `6a1a39d` on `main` (CI run `52994809723` passed all four jobs) reduces startup and
+  scan resource use: ML artifact metadata checks no longer import PyTorch (torch/model load
+  lazily only when scoring C/C++ functions); Torch uses single intra-op/inter-op threads and
+  the entrypoint sets BLAS/OpenMP thread variables to 1; Semgrep runs with `--jobs=1
+  --max-memory=256`; health tool probes accept installed package metadata plus a resolvable
+  executable instead of spawning `--version` on every check (scans still report real tool
+  failures).
+
+**Post-fix live evidence (2026-12-31)**
+
+- `GET /api/v1/health` → HTTP 200, `status: "ok"`; database, worker, model `cag-gnn-v1`,
+  semgrep `1.190.0`, bandit `1.9.4` all `ok`.
+- `backend\.venv\Scripts\python.exe scripts\smoke_public.py --base-url
+  https://codeguardian-ai-5sfx.onrender.com --timeout 300 --poll-interval 3 --fixture-dir
+  fixtures\sample-project` → **exit 0, all 11 checks ok** (`ok: true`):
+  - `health_ms` 357.1;
+  - paste scan `f5853a50-84a8-4e93-b5e9-aac6f5d7450c`: `completed` in 7.79 s, 4 Bandit
+    findings (2 high, 2 low; CWE-78 ×2, CWE-259, CWE-327), JSON report version `1.0`, HTML
+    report 25,531 bytes;
+  - files scan `9faa1348-d1d4-4251-ac48-f6da298e4503`: `partial` in 59.27 s, 5 files, 16
+    findings (7 Bandit, 9 Semgrep; high 7 / medium 6 / low 3), 9 C/C++ functions (8 scored:
+    4 low / 4 high; 1 skipped `buffer.c::cleanup_example` with `UNSUPPORTED_CONSTRUCT`
+    "Unsupported construct: goto"), `graph_mode: full`. No restart or `SERVER_RESTARTED`
+    occurred during this run.
+- Caveat: this is one post-fix run. The free instance is slow and could still fail under
+  heavier load; treat the results above as measured evidence for this run, not a guarantee,
+  and keep e.1 as the fallback.
 
 ---
 

@@ -372,9 +372,26 @@ personal free HF accounts required a paid PRO plan. The runbook in
    URL, no account) for a demo, with other free container hosts listed as "verify before use".
 4. Cold-start/warming guidance, and `scripts/smoke_public.py --base-url <public-url>` for the
    public smoke check.
+5. **Verified persistent free route (2026-12-31):** Neon Free Postgres + Render Free Web
+   Service (`docker/Dockerfile`, four env vars) at
+   `https://codeguardian-ai-5sfx.onrender.com/` — see `docs/deploy-free.md` §e.3.
 
-The hosted HF/Neon route was not used (no HF/Neon credentials; Docker Spaces were paid on
-personal free accounts). On 2026-12-30 the free backup route was exercised end to end on a
+The Hugging Face Docker Space route was not used (Docker Spaces were paid on personal free
+accounts as of 2026-12-28). On 2026-12-31 the persistent free deployment was verified live:
+after a Render reliability fix (`6a1a39d`, CI run `52994809723` all four jobs success) that
+made health checks torch-free and bounded scan resources (lazy PyTorch import, single-thread
+Torch/BLAS, Semgrep `--jobs=1 --max-memory=256`), public `/api/v1/health` returned HTTP 200
+`status: "ok"` (database, worker, model `cag-gnn-v1`, semgrep `1.190.0`, bandit `1.9.4`),
+and `scripts/smoke_public.py` against the public URL exited 0 with all 11 checks ok
+(`health_ms` 357.1; paste scan 7.79 s `completed`, 4 findings; files scan 59.27 s `partial`,
+5 files, 16 findings, 9 C/C++ functions: 8 scored 4 low / 4 high + 1 skipped `goto`
+diagnostic). Before that fix, the same free instance returned `degraded` health and restarted
+during the files scan (`SERVER_RESTARTED`); the underlying cause was not confirmed without
+Render logs, and the free instance remains small and spins down on idle (cold start ~70–110 s;
+never pay to upgrade). Full evidence and caveats are in `docs/deploy-free.md` §e.3 and
+`docs/handoffs/W12.md`.
+
+Earlier, on 2026-12-30, the free backup route was exercised end to end on a
 Windows host (Docker Engine 29.10.2, Compose v5.8.1, cloudflared 2026.12.2): local Compose stack
 plus Cloudflare Quick Tunnel `https://arguments-domains-passion-predictions.trycloudflare.com`
 (ephemeral; DNS provisioning took several minutes after tunnel creation). Public checks passed:
@@ -402,8 +419,9 @@ changes on every run; commands and the full record are in `docs/handoffs/W12.md`
 - **Worker:** single in-process thread and in-memory queue; a restart fails in-flight scans
   (`SERVER_RESTARTED`). No horizontal scaling; one Uvicorn process only.
 - **Deployment:** GitHub Actions CI runs backend, frontend, browser E2E (added 2026-12-31) and
-  Docker image build jobs; run `52983463117` at `d97d523` (expanded 10-test E2E suite) and
-  run `52925210616` at `de128ff` (release notes) passed all four, as did `52891943962` at
+  Docker image build jobs; run `52994809723` at `6a1a39d` (Render reliability fix),
+  `52984035853` at `90ecea5`, `52983463117` at `d97d523` (expanded 10-test E2E suite) and
+  `52925210616` at `de128ff` (release notes) passed all four, as did `52891943962` at
   `a7666c7` (earlier `52767461004` at `627a7e6`, `52738303373` at `e43c313` and `52677930304`
   at `c41a152`).
   Local Docker Compose was verified on 2026-12-30 (image build,
@@ -416,9 +434,14 @@ changes on every run; commands and the full record are in `docs/handoffs/W12.md`
   Quick Tunnel) was verified publicly on 2026-12-30: public health 200, SPA `/` and `/login` with
   security headers, JSON API 404, and public smoke **11/11 exit 0** in both the default
   development profile and a temporary production profile (`ENV=production`,
-  `COOKIE_SECURE=true`, `Secure` cookie). No permanent public deployment is hosted: the
-  Quick Tunnel URL is temporary and changes each run; HF/Neon hosting remains unexecuted (no
-  accounts; Docker Spaces on personal free accounts were paid on 2026-12-28). Exact commands are
+  `COOKIE_SECURE=true`, `Secure` cookie); the Quick Tunnel URL is temporary and changes each
+  run. **Persistent free hosting** (Neon Free Postgres + Render Free Web Service) is live at
+  `https://codeguardian-ai-5sfx.onrender.com/`: after fix `6a1a39d` the public health check
+  returned `status: "ok"` and public smoke passed **11/11 exit 0** (paste 7.79 s; 5-file files
+  scan 59.27 s `partial`, 16 findings, 9 functions: 8 scored / 1 skipped). The free Render
+  instance is small, spins down on idle (cold start ~70–110 s) and previously restarted during
+  a files scan (`SERVER_RESTARTED`) for an unconfirmed cause; it is fine for a demo but not a
+  high-availability service, and upgrades are never purchased. Exact commands and evidence are
   in `docs/deploy-free.md`.
 - **Browser coverage:** Playwright E2E runs in headless Chromium (10 tests: journeys, Cytoscape
   canvas pixel probe + repaint on selection, printable report iframe + Chromium A4 `page.pdf()`
