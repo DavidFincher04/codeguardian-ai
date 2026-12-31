@@ -1,6 +1,6 @@
 # CodeGuardian AI — Graduation Demo Script (5–8 minutes)
 
-- Release: `prototype-v0.1` (W12, 2026-12-29)
+- Release: `prototype-v0.2` (post-release hardening, 2026-12-31; initial `prototype-v0.1`, 2026-12-29)
 - Audience: graduation committee / project evaluators
 - Goal: show a real, working three-layer prototype — SAST, CAG-inspired GNN, deterministic
   results/reports — and state its limits honestly before anyone asks.
@@ -207,7 +207,7 @@ blocks scripts and external assets. Every number on this page comes from the com
   dark mode, password reset/email verification, multi-worker queue, server-side PDF, CWE-specific
   ML classification, broader languages.
 
-**Close:** "The prototype is tagged `prototype-v0.1`. Everything shown is real: real Bandit and
+**Close:** "The prototype is tagged `prototype-v0.2` (initial integration tag: `prototype-v0.1`). Everything shown is real: real Bandit and
 Semgrep findings, real CAG graphs and real inference from the committed artifact, real reports
 and honest metrics. The weak model result is reported as measured, not hidden."
 

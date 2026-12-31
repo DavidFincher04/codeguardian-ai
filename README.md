@@ -5,7 +5,7 @@ source code with static analysis (Bandit + Semgrep OSS) and a CAG-inspired state
 graph neural network over C/C++ functions, then explains every result, stores scan history,
 shows analytics and exports JSON / printable HTML reports.
 
-> **Status: `prototype-v0.1` (W12 integration release).** Everything a user touches is real:
+> **Status: `prototype-v0.2` (post-release hardening; the initial integration release was `prototype-v0.1`).** Everything a user touches is real:
 > authentication, scan intake, the in-process worker, Bandit/Semgrep, the CAG builder, the
 > trained PyTorch GNN artifact, results APIs, the React workspace, JSON/HTML reports, analytics
 > and the methodology page. No paid service, LLM, code execution or invented metric is used.
@@ -416,6 +416,12 @@ accuracy beyond the prototype, broader language coverage, and any paid hosting o
   decisions (`DECISIONS.md`).
 - [`docs/workstreams.md`](docs/workstreams.md) — frozen workstream plan (v1.1 change note).
 - [`docs/handoffs/`](docs/handoffs/) — W0–W12 handoffs; W12 has the release evidence.
+
+## Release notes
+
+- [`docs/releases/prototype-v0.2.md`](docs/releases/prototype-v0.2.md) - post-release hardening:
+  model honesty/calibration, Docker and CI fixes, browser E2E in CI, MIT license and verified
+  evidence (2026-12-31).
 
 ## License
 

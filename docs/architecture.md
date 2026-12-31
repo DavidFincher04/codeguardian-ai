@@ -1,6 +1,6 @@
 # CodeGuardian AI — Architecture
 
-- Status: `prototype-v0.1` (W12 integration, 2026-12-29)
+- Status: `prototype-v0.2` (post-release hardening, 2026-12-31; initial W12 integration `prototype-v0.1`, 2026-12-29)
 - Scope: the system that is actually implemented in this repository. Contracts are frozen in
   [`docs/contracts/`](contracts/) and [`docs/workstreams.md`](workstreams.md); decisions taken
   during integration are in [`docs/contracts/DECISIONS.md`](contracts/DECISIONS.md).
